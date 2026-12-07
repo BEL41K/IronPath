@@ -1,6 +1,6 @@
 import { AuthenticatedGuard, CurrentUserId } from '@ironpath/shared/nest';
 import { UseGuards } from '@nestjs/common';
-import { Parent, Query, ResolveField, Resolver, ResolveReference } from '@nestjs/graphql';
+import { Args, Parent, Query, ResolveField, Resolver, ResolveReference } from '@nestjs/graphql';
 import {
   type ActivityDay,
   type ExerciseProgressPoint,
@@ -27,23 +27,27 @@ export class StatsQueryResolver {
   }
 
   @Query('exerciseProgress')
-  exerciseProgress(): ExerciseProgressPoint[] {
-    return this.stats.exerciseProgress();
+  exerciseProgress(
+    @CurrentUserId() userId: string,
+    @Args('exerciseId') exerciseId: string,
+    @Args('days') days: number,
+  ): Promise<ExerciseProgressPoint[]> {
+    return this.stats.exerciseProgress(userId, exerciseId, days);
   }
 
   @Query('weeklySummaries')
-  weeklySummaries(): WeeklySummary[] {
-    return this.stats.weeklySummaries();
+  weeklySummaries(@CurrentUserId() userId: string, @Args('weeks') weeks: number): Promise<WeeklySummary[]> {
+    return this.stats.weeklySummaries(userId, weeks);
   }
 
   @Query('muscleDistribution')
-  muscleDistribution(): MuscleVolume[] {
-    return this.stats.muscleDistribution();
+  muscleDistribution(@CurrentUserId() userId: string, @Args('days') days: number): Promise<MuscleVolume[]> {
+    return this.stats.muscleDistribution(userId, days);
   }
 
   @Query('activityCalendar')
-  activityCalendar(): ActivityDay[] {
-    return this.stats.activityCalendar();
+  activityCalendar(@CurrentUserId() userId: string, @Args('days') days: number): Promise<ActivityDay[]> {
+    return this.stats.activityCalendar(userId, days);
   }
 }
 

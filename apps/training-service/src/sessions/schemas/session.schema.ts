@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { type HydratedDocument, type Types } from 'mongoose';
+import { type OutboxEntity, OutboxSchema } from '../../outbox/schemas/outbox.schema';
 
 @Schema()
 export class WorkoutSetEntity {
@@ -70,6 +71,10 @@ export class SessionEntity {
   /** Optimistic concurrency token, incremented on every save. */
   @Prop({ type: Number, default: 0 })
   version!: number;
+
+  /** WorkoutCompleted waiting for the relay; written in the same update as status COMPLETED. */
+  @Prop({ type: OutboxSchema, default: null })
+  outbox!: OutboxEntity | null;
 }
 
 export type SessionDocument = HydratedDocument<SessionEntity>;
@@ -81,4 +86,5 @@ SessionSchema.index(
   { name: 'one_active_session_per_user', unique: true, partialFilterExpression: { status: 'IN_PROGRESS' } },
 );
 SessionSchema.index({ userId: 1, startedAt: -1 });
+SessionSchema.index({ 'outbox.published': 1 });
 SessionSchema.index({ userId: 1, status: 1, 'exercises.exerciseId': 1, startedAt: -1 });

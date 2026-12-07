@@ -1,5 +1,9 @@
-import { badInput, notFound, validate } from '@ironpath/shared';
+import { randomUUID } from 'node:crypto';
+import { badInput, notFound, RoutingKey, validate } from '@ironpath/shared';
 import { Injectable } from '@nestjs/common';
+import { newOutboxEntry, type OutboxEntry } from '../outbox/domain/outbox';
+import { OutboxRelay } from '../outbox/outbox.relay';
+import { OutboxRepository } from '../outbox/outbox.repository';
 import { DEFAULT_REST_SECONDS } from '../plans/domain/plan';
 import { objectId } from '../plans/dto/plan.inputs';
 import { PlansService } from '../plans/plans.service';
@@ -27,6 +31,9 @@ import {
 } from './dto/session.inputs';
 import { SessionsRepository } from './sessions.repository';
 
+/** A deletion tombstone becomes publishable by itself after this delay if it was never released. */
+const TOMBSTONE_SAFETY_DELAY_MS = 60_000;
+
 export interface LastPerformance {
   sessionId: string;
   performedAt: Date;
@@ -39,6 +46,8 @@ export class SessionsService {
     private readonly sessions: SessionsRepository,
     private readonly plans: PlansService,
     private readonly schedule: ScheduleService,
+    private readonly outbox: OutboxRepository,
+    private readonly relay: OutboxRelay,
   ) {}
 
   // ----- queries
@@ -110,7 +119,10 @@ export class SessionsService {
 
   async complete(userId: string, id: string, rawNotes: unknown): Promise<WorkoutSession> {
     const notes = validate(notesSchema, rawNotes) ?? null;
-    const session = await this.sessions.save(complete(await this.require(userId, id), new Date(), notes));
+    const completed = complete(await this.require(userId, id), new Date(), notes);
+    // Status change and WorkoutCompleted outbox entry are one atomic document update.
+    const session = await this.sessions.save(completed, this.newOutboxEntry(RoutingKey.WorkoutCompleted));
+    this.relay.kick();
     if (session.scheduledWorkoutId)
       await this.schedule.markCompleted(session.id, session.finishedAt ?? new Date());
     return session;
@@ -136,24 +148,42 @@ export class SessionsService {
       sets: e.sets.map((s) => this.newSet(s)),
     }));
     const durationSec = input.durationMin * 60;
-    return this.sessions.create({
-      userId,
-      name: input.name,
-      planId: input.planId ?? null,
-      scheduledWorkoutId: null,
-      status: 'COMPLETED',
-      startedAt: input.startedAt,
-      finishedAt: new Date(input.startedAt.getTime() + durationSec * 1000),
-      durationSec,
-      notes: input.notes ?? null,
-      exercises,
-    });
+    const session = await this.sessions.create(
+      {
+        userId,
+        name: input.name,
+        planId: input.planId ?? null,
+        scheduledWorkoutId: null,
+        status: 'COMPLETED',
+        startedAt: input.startedAt,
+        finishedAt: new Date(input.startedAt.getTime() + durationSec * 1000),
+        durationSec,
+        notes: input.notes ?? null,
+        exercises,
+      },
+      this.newOutboxEntry(RoutingKey.WorkoutCompleted),
+    );
+    this.relay.kick();
+    return session;
   }
 
   async delete(userId: string, id: string): Promise<boolean> {
     const session = await this.require(userId, id);
     if (session.status !== 'COMPLETED') throw badInput('Use discardSession for an active workout');
-    await this.sessions.delete(userId, id);
+    // No multi-document transactions: the tombstone is written first with a deferred start, released
+    // after the delete and removed if the delete fails. A crash in between still publishes it later.
+    const tombstoneId = await this.outbox.addTombstone(
+      { sessionId: session.id, userId },
+      this.newOutboxEntry(RoutingKey.WorkoutDeleted, TOMBSTONE_SAFETY_DELAY_MS),
+    );
+    try {
+      if (!(await this.sessions.delete(userId, id))) throw notFound('Workout');
+    } catch (error) {
+      await this.outbox.removeTombstone(tombstoneId);
+      throw error;
+    }
+    await this.outbox.releaseTombstone(tombstoneId);
+    this.relay.kick();
     if (session.scheduledWorkoutId) await this.schedule.detachSession(session.id);
     return true;
   }
@@ -217,5 +247,10 @@ export class SessionsService {
       completed: input.completed ?? true,
       rpe: input.rpe ?? null,
     };
+  }
+
+  /** eventId is fixed when the fact is written, so every redelivery carries the same id. */
+  private newOutboxEntry(type: RoutingKey, delayMs = 0): OutboxEntry {
+    return newOutboxEntry(type, randomUUID(), new Date(Date.now() + delayMs));
   }
 }

@@ -2,6 +2,7 @@ import { conflict } from '@ironpath/shared';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, type Model, Types } from 'mongoose';
+import { type OutboxEntry } from '../outbox/domain/outbox';
 import { type SessionExercise, type WorkoutSession } from './domain/session';
 import { type SessionDocument, SessionEntity } from './schemas/session.schema';
 
@@ -17,10 +18,18 @@ export class SessionsRepository {
     return new Types.ObjectId().toString();
   }
 
-  /** Fails with CONFLICT when the user already has an active workout (partial unique index). */
-  async create(data: NewSession): Promise<WorkoutSession> {
+  /**
+   * Fails with CONFLICT when the user already has an active workout (partial unique index).
+   * An outbox entry, if given, is stored in the same document insert (atomic with the session).
+   */
+  async create(data: NewSession, outbox: OutboxEntry | null = null): Promise<WorkoutSession> {
     try {
-      const doc = await this.model.create({ ...data, exercises: toExerciseDocs(data.exercises), version: 0 });
+      const doc = await this.model.create({
+        ...data,
+        exercises: toExerciseDocs(data.exercises),
+        version: 0,
+        outbox,
+      });
       return toSession(doc);
     } catch (error) {
       if ((error as { code?: number }).code === MONGO_DUPLICATE_KEY) {
@@ -62,8 +71,11 @@ export class SessionsRepository {
     return doc ? toSession(doc) : null;
   }
 
-  /** Writes the whole aggregate if nobody changed it since it was read (optimistic locking). */
-  async save(session: WorkoutSession): Promise<WorkoutSession> {
+  /**
+   * Writes the whole aggregate if nobody changed it since it was read (optimistic locking).
+   * An outbox entry, if given, is written by the same single-document update (SPEC §6).
+   */
+  async save(session: WorkoutSession, outbox: OutboxEntry | null = null): Promise<WorkoutSession> {
     const doc = await this.model
       .findOneAndUpdate(
         { _id: session.id, userId: session.userId, version: session.version },
@@ -75,6 +87,7 @@ export class SessionsRepository {
             durationSec: session.durationSec,
             notes: session.notes,
             exercises: toExerciseDocs(session.exercises),
+            ...(outbox ? { outbox } : {}),
           },
           $inc: { version: 1 },
         },
@@ -106,7 +119,8 @@ function toExerciseDocs(exercises: readonly SessionExercise[]) {
   }));
 }
 
-function toSession(doc: SessionDocument): WorkoutSession {
+/** Maps a stored document to the domain aggregate (also used by the outbox relay). */
+export function toSession(doc: SessionDocument): WorkoutSession {
   return {
     id: doc._id.toString(),
     userId: doc.userId,
