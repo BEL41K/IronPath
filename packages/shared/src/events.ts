@@ -9,6 +9,32 @@ export const STATS_QUEUE = 'stats.workout-events';
 export const STATS_DLQ = 'stats.dlq';
 export const WORKOUT_EVENTS_BINDING = 'training.workout.*';
 
+/** The subset of an amqplib channel needed to declare the topology (keeps shared free of amqplib). */
+export interface TopologyChannel {
+  assertExchange(exchange: string, type: string, options?: { durable?: boolean }): Promise<unknown>;
+  assertQueue(
+    queue: string,
+    options?: { durable?: boolean; arguments?: Record<string, unknown> },
+  ): Promise<unknown>;
+  bindQueue(queue: string, source: string, pattern: string): Promise<unknown>;
+}
+
+/**
+ * Declares the whole workout-events topology (idempotent). Both the publisher and the consumer run it,
+ * so events published before stats-service ever started are kept in the durable queue (НФТ-04).
+ */
+export async function declareWorkoutEventsTopology(channel: TopologyChannel): Promise<void> {
+  await channel.assertExchange(EVENTS_EXCHANGE, 'topic', { durable: true });
+  await channel.assertExchange(DEAD_LETTER_EXCHANGE, 'fanout', { durable: true });
+  await channel.assertQueue(STATS_DLQ, { durable: true });
+  await channel.bindQueue(STATS_DLQ, DEAD_LETTER_EXCHANGE, '');
+  await channel.assertQueue(STATS_QUEUE, {
+    durable: true,
+    arguments: { 'x-dead-letter-exchange': DEAD_LETTER_EXCHANGE },
+  });
+  await channel.bindQueue(STATS_QUEUE, EVENTS_EXCHANGE, WORKOUT_EVENTS_BINDING);
+}
+
 export const RoutingKey = {
   WorkoutCompleted: 'training.workout.completed',
   WorkoutDeleted: 'training.workout.deleted',

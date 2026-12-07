@@ -43,3 +43,19 @@ export function mongoUri(env: MongoEnv): string {
   const password = encodeURIComponent(env.MONGO_ROOT_PASSWORD);
   return `mongodb://${user}:${password}@${env.MONGO_HOST}:${env.MONGO_PORT}/?authSource=admin`;
 }
+
+export const rabbitEnvSchema = z.object({
+  RABBITMQ_HOST: z.string().default('localhost'),
+  RABBITMQ_PORT: z.coerce.number().int().positive().default(5672),
+  RABBITMQ_USER: z.string().min(1),
+  RABBITMQ_PASSWORD: z.string().min(1),
+  RABBITMQ_VHOST: z.string().default('/'),
+});
+export type RabbitEnv = z.infer<typeof rabbitEnvSchema>;
+
+export function rabbitUri(env: RabbitEnv): string {
+  const user = encodeURIComponent(env.RABBITMQ_USER);
+  const password = encodeURIComponent(env.RABBITMQ_PASSWORD);
+  const vhost = encodeURIComponent(env.RABBITMQ_VHOST);
+  return `amqp://${user}:${password}@${env.RABBITMQ_HOST}:${env.RABBITMQ_PORT}/${vhost}`;
+}
