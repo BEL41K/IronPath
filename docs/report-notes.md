@@ -26,6 +26,14 @@
 | Безопасность | jsonwebtoken / bcryptjs | 9.0.3 / 3.0.3 | JWT HS256 (TTL 24 ч), bcrypt cost 10 |
 | Батчинг | dataloader | 2.2.3 | `_entities` → один `$in` |
 | Ограничение запросов | graphql-depth-limit | 1.1.0 | глубина ≤ 8 |
+| AMQP-клиент | amqplib / amqp-connection-manager | 2.4.3 / 5.0.1 | outbox-relay (publisher confirms), consumer stats |
+| Unit-тесты | jest / ts-jest / jest-junit | 30.5.2 / 29.4.15 / 17.0.0 | домен stats и outbox, JUnit XML для Jenkins |
+| Web: UI | React / React Router | 19.3.1 / 8.5.3 | SPA, маршруты §8 |
+| Web: сборка | Vite / @vitejs/plugin-react | 8.4.1 / 6.3.1 | dev-сервер :5173 (прокси `/graphql` → :4000), сборка |
+| Web: данные | Apollo Client / graphql-codegen (client-preset) | 4.3.9 / 8.0.0 (7.0.1) | нормализованный кэш (Model), типы из `docs/schema/supergraph.graphql` |
+| Web: стили | Tailwind CSS / radix-ui (shadcn/ui-компоненты) | 4.3.5 / 1.8.4 | тёмная тема, мобильная вёрстка |
+| Web: графики и даты | Recharts / date-fns (`ru`) | 3.11.3 / 4.4.0 | прогресс, объём по неделям, календарь |
+| Web: линтинг | eslint-plugin-react-hooks / react-refresh | 7.1.1 / 0.5.8 | правила хуков и React Compiler |
 
 Лицензии (проверено по `node_modules/*/package.json`): `@apollo/gateway` — **Elastic-2.0**
 (не OSI-лицензия: запрещает предоставлять gateway как управляемый сервис третьим лицам; для учебного
@@ -38,16 +46,20 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 
 | ФТ | Сервис | Где в коде | Экран |
 |---|---|---|---|
-| ФТ-01 | auth | `apps/auth-service/src/users/users.service.ts` (`register`, `login`), `domain/password.ts`, `domain/token.ts` | |
-| ФТ-02 | auth | `users.service.ts` (`updateProfile`), `users.resolver.ts` (`me`) | |
-| ФТ-03 | catalog | `apps/catalog-service/src/exercises/exercises.repository.ts` (`find`: regex по `name`, фильтры) | |
-| ФТ-04 | catalog | `exercises.service.ts` (`createCustom`, `deleteCustom`), видимость — `domain/exercise.ts` (`isVisibleTo`) | |
-| ФТ-05 | training | `apps/training-service/src/plans/*` (CRUD, `duplicate`, мягкое удаление) | |
-| ФТ-06 | training | `apps/training-service/src/schedule/*` (`scheduleStatus` — вычисление MISSED/DONE) | |
-| ФТ-07 | training | `apps/training-service/src/sessions/domain/session.ts` (чистые операции агрегата), `sessions.service.ts` | |
-| ФТ-08 | training | `sessions.service.ts` (`lastPerformance`) | |
-| ФТ-09 | training | `sessions.service.ts` (`complete`, `discard`, `logPast`) | |
-| ФТ-10 | training | `sessions.repository.ts` (`listCompleted` с пагинацией), `delete` | |
+| ФТ-01 | auth | `apps/auth-service/src/users/users.service.ts` (`register`, `login`), `domain/password.ts`, `domain/token.ts` | `/login`, `/register` (`apps/web/src/pages/AuthPage.tsx`) |
+| ФТ-02 | auth | `users.service.ts` (`updateProfile`), `users.resolver.ts` (`me`) | `/profile` |
+| ФТ-03 | catalog | `apps/catalog-service/src/exercises/exercises.repository.ts` (`find`: regex по `name`, фильтры) | `/exercises`, пикер упражнений |
+| ФТ-04 | catalog | `exercises.service.ts` (`createCustom`, `deleteCustom`), видимость — `domain/exercise.ts` (`isVisibleTo`) | `/exercises` («Своё упражнение») |
+| ФТ-05 | training | `apps/training-service/src/plans/*` (CRUD, `duplicate`, мягкое удаление) | `/plans`, `/plans/:id` |
+| ФТ-06 | training | `apps/training-service/src/schedule/*` (`scheduleStatus` — вычисление MISSED/DONE) | `/calendar` (месяц/неделя) |
+| ФТ-07 | training | `apps/training-service/src/sessions/domain/session.ts` (чистые операции агрегата), `sessions.service.ts` | `/workout` (`hooks/useActiveWorkout.ts`) |
+| ФТ-08 | training + web | `sessions.service.ts` (`lastPerformance`); таймер — `apps/web/src/hooks/useRestTimer.ts` | `/workout` («Прошлый раз», таймер отдыха) |
+| ФТ-09 | training | `sessions.service.ts` (`complete`, `discard`, `logPast`) + outbox-событие | `/workout` (завершение), `/history/new` |
+| ФТ-10 | training | `sessions.repository.ts` (`listCompleted` с пагинацией), `delete` + tombstone | `/history`, `/history/:id` |
+| ФТ-11 | stats | `apps/stats-service/src/stats/domain/records.ts` (детекция), `projection/projection.repository.ts` (CAS) | `/progress` (таблица рекордов), дашборд |
+| ФТ-12 | stats | `stats.repository.ts` (`exerciseProgress`), `domain/one-rep-max.ts` (Эпли) | `/progress` («Динамика упражнения») |
+| ФТ-13 | stats | `stats.repository.ts` (`$dateTrunc` по неделям в `APP_TZ`), `domain/streaks.ts`, `domain/series.ts` | `/` (дашборд, тепловая карта), `/progress` |
+| ФТ-14 | stats + web | `WorkoutSession.newRecords` (`stats.resolver.ts`), поллинг — `apps/web/src/hooks/useSessionRecords.ts` | сводка после завершения тренировки |
 
 ## 4. Фрагменты кода
 
@@ -59,6 +71,21 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 | `@ResolveReference` + DataLoader | `apps/catalog-service/src/exercises/exercises.resolver.ts:35-45`, `exercise.loader.ts:1-10` | батч `_entities` → один `$in` |
 | Repository + оптимистичная блокировка | `apps/training-service/src/sessions/sessions.repository.ts:65-92` | сохранение агрегата сессии с проверкой `version` |
 | Частичный уникальный индекс | `apps/training-service/src/sessions/schemas/session.schema.ts:78-82` | ≤ 1 активной тренировки (НФТ-05) |
+| Outbox атомарно со сменой статуса | `apps/training-service/src/sessions/sessions.service.ts:120-129`, `sessions.repository.ts:21-40, 74-100` | событие не теряется и не публикуется без факта |
+| Tombstone при удалении | `apps/training-service/src/sessions/sessions.service.ts:170-189` | WorkoutDeleted без транзакций Mongo |
+| Outbox-relay (интервал 2 с + kick, аренда, backoff) | `apps/training-service/src/outbox/outbox.relay.ts:39-130`, захват — `outbox.repository.ts:51-100` | at-least-once, безопасно при 2 репликах |
+| Publisher confirms | `apps/training-service/src/outbox/event-publisher.ts:45-55` | persistent-сообщения + ConfirmChannel |
+| Payload события | `apps/training-service/src/outbox/domain/outbox.ts:63-102` | контракт §6 (только выполненные подходы) |
+| CatalogClient + LRU | `apps/training-service/src/catalog/catalog.client.ts:43-73`, `lru-cache.ts` | обогащение события через `_entities` |
+| Топология RabbitMQ | `packages/shared/src/events.ts:26-36` | topic-exchange, DLX, очередь stats, DLQ |
+| Идемпотентный consumer | `apps/stats-service/src/stats/projection/workout-events.consumer.ts:45-104` | manual ack, prefetch 10, DLQ |
+| Применение событий | `apps/stats-service/src/stats/projection/projection.service.ts:22-72` | `processed_events`, upsert факта, пересчёт при удалении |
+| CAS рекорда | `apps/stats-service/src/stats/projection/projection.repository.ts:96-117` | рекорд нельзя понизить гонкой реплик |
+| Детекция рекордов / 1ПМ / серии | `apps/stats-service/src/stats/domain/records.ts:27-128`, `one-rep-max.ts:13-17`, `streaks.ts:16-38` | ФТ-11, ФТ-12, ФТ-13 |
+| Агрегация по неделям | `apps/stats-service/src/stats/stats.repository.ts:29-36, 74-102` | `$dateTrunc` (неделя с понедельника, `APP_TZ`) |
+| Контроллер активной тренировки (web) | `apps/web/src/hooks/useActiveWorkout.ts:87-278` | MVC на клиенте: View → хук → кэш Apollo |
+| SerialLink (web) | `apps/web/src/lib/apollo.ts:14-57` | мутации сессии по очереди при оптимистичном UI |
+| Таймер отдыха | `apps/web/src/hooks/useRestTimer.ts:38` | отсчёт от абсолютного дедлайна, не от тиков |
 
 ## 5. Результаты тестов и замеров
 
@@ -66,8 +93,41 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
   `docs/testing/phase1-federation.txt`.
 - DataLoader (профилировщик Mongo, `ironpath_catalog`, уровень 2): `myPlans { exercises { exercise { name } } }`
   для плана из 6 упражнений → **1** запрос `find({ _id: { $in: [6 id] } })` к catalog.
+- Unit-тесты (`npm test`, вывод — `docs/testing/phase2-unit-tests.txt`): stats-service **38/38**, покрытие
+  `src/stats/domain` — **100 %** statements/branches/functions/lines (порог 70 % в `coverageThreshold`);
+  training-service **17/17** (`outbox/domain` и `catalog/lru-cache.ts` — 100 %, `sessions/domain` — 41 %).
+- Приёмка фазы 2 на `main` (стек :4000–4004, после слияния фаз 2 и 3):
+  - `tests/e2e/federation.e2e.mjs` — **45/45** (`docs/testing/phase2-federation.txt`);
+  - `tests/e2e/events.e2e.mjs` — **9/9** (`docs/testing/phase2-events.txt`): НФТ-02 `completeSession` →
+    обновлённый `statsOverview`, n = 20: **p50 89 мс, p95 96 мс, max 98 мс** (цель ≤ 3 с); повторная
+    публикация того же события ×2 → статистика не изменилась (21 → 21 тренировок, 9190 → 9190 кг, 6 → 6
+    рекордов); невалидное сообщение → `stats.dlq`; удаление более тяжёлой тренировки → `MAX_WEIGHT`
+    110 → 105 кг за 92 мс.
+  - `npm run seed`: 25 тренировок за 10 недель, 3 плана, 6 записей расписания; статистика догнала за
+    0,8 с; `statsOverview` — 25 тренировок, 215 056 кг, серия 2 / лучшая 4 недели; 46 личных рекордов.
+    Полный вывод запросов §5.4 — `docs/testing/phase2-stats.txt`.
+- Ретраи relay (стенд агента фазы 2, :5000): при недоступном catalog — повторы через 1/2/4/8/16 с;
+  процесс убит во время аренды → новый экземпляр опубликовал событие после истечения аренды (30 с).
+- Веб-клиент (фаза 3), браузер, демо-аккаунт: старт запланированной тренировки → подходы 200×5 и 180×6
+  → завершение → в сводке через ~1 с **3 новых рекорда** (1ПМ 233,5 кг, 200 кг × 5, объём 2 080 кг);
+  `/progress` строит графики по данным seed. Ширина 390 px: `scrollWidth = 390` на `/`, `/workout`,
+  `/plans`, `/plans/new`, `/calendar`, `/history`, `/history/new`, `/progress`, `/exercises`, `/profile`.
+- Сборка web: 4 449 модулей, основной чанк 833 kB (236 kB gzip), чанк Recharts 431 kB (122 kB gzip).
 
 ## 6. Рисунки (диаграммы и скриншоты)
+
+Скриншоты dev-сборки (`docs/screenshots/dev/`, финальные — в фазе 6):
+
+| Файл | Что на нём |
+|---|---|
+| `13-dashboard-demo-desktop.jpg` | дашборд демо-аккаунта: неделя, серия, ближайшая тренировка, рекорды, тепловая карта |
+| `14-progress-demo-desktop.jpg` | «Прогресс»: объём по неделям, группы мышц, динамика 1ПМ |
+| `12-summary-new-records.jpg` | сводка после завершения с новыми рекордами (ФТ-14, Federation) |
+| `16-workout-demo-mobile-390.jpg`, `02-workout-mobile-390.jpg` | активная тренировка на 390 px, «Прошлый раз» |
+| `04-rest-timer-mobile-390.jpg`, `03-rest-timer-finished-desktop.jpg` | таймер отдыха |
+| `15-workout-launcher-mobile-390.jpg` | выбор плана для старта (390 px) |
+| `07-history-mobile.jpg`, `08-calendar-day-sheet-mobile.jpg` | история, календарь (назначение плана) |
+| `10-conflict-active-workout.jpg` | попытка начать вторую тренировку → «Продолжить» |
 
 ## 7. Команды запуска
 
@@ -80,6 +140,20 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 - `core.autocrlf=true` на хосте → `.gitattributes` с `eol=lf` (первый коммит фазы 0, `71f9fff`).
 - TypeScript 7.0 (нативный компилятор) не поддерживается typescript-eslint (`<6.1`), ts-jest (`<7`) и
   @nestjs/cli (`~6.0`) → зафиксирован TypeScript `~6.0.3`.
+- MongoDB без replica set → нет транзакций: outbox хранится в документе сессии (одна атомарная запись),
+  для удаления — tombstone с отложенным стартом (`sessions.service.ts:170-189`).
+- ts-jest с `module: nodenext` выдавал TS151002 → `tsconfig.spec.json` с `isolatedModules: true`.
+- `@types/amqplib` — устаревшая заглушка (amqplib 2.x со своими типами) → не используется.
+- Нативный type stripping Node 22 не поддерживает parameter properties → явные поля в `scripts/seed-demo.mts`.
+- Web: параллельные мутации подходов ловили `CONFLICT` от оптимистичной блокировки сессии → `SerialLink`
+  в цепочке Apollo (мутации сессии по очереди, оптимистичный UI сразу).
+- Web: codegen генерировал типы без обязательного `__typename` → `nonOptionalTypename: true`.
+- Web: клик по ✓ терялся после правки веса (строка пересоздавалась на blur) → ключ по `set.id`.
+- Web: карточки планов на `/workout` при 390 px были на 16 px шире контейнера (элемент grid с
+  `min-width: auto` и длинным названием без переноса) → `min-w-0` на карточке.
+- Vite dev-сервер на Windows слушал только `[::1]` → `server.host: '127.0.0.1'` в `apps/web/vite.config.ts`.
+- Слияние параллельных веток фаз 2 и 3: конфликт только в `package-lock.json` → взят lock фазы 2,
+  зависимости web доустановлены `npm install` (lock пересобран).
 
 ## Журнал фаз
 
@@ -114,3 +188,25 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
   конструктор → сломало бы DI NestJS. Решение — `parserOptions.emitDecoratorMetadata` в ESLint.
 - Проблема: двойные декларации `@apollo/server` (ESM для `@nestjs/apollo`, CJS для сборки) → приведение
   типа плагина Sandbox с комментарием (`apps/gateway/src/app.module.ts`).
+
+### Фаза 2 — события и статистика (2026-12-08) ✅
+- training: outbox в документе сессии (атомарно с `COMPLETED`), tombstone для удаления, relay (2 с + kick,
+  аренда 30 с, backoff 1 с…5 мин, publisher confirms), `CatalogClient` (`_entities` + LRU 1000/5 мин).
+- stats: consumer RabbitMQ (zod, `processed_events`, DLQ), проекция `workout_facts`, рекорды с CAS,
+  пересчёт при `WorkoutDeleted`, все запросы §5.4 (`$dateTrunc`, недели с понедельника в `APP_TZ`).
+- `scripts/seed-demo.mts` (`make seed`) — демо-аккаунт только через gateway; `tests/e2e/events.e2e.mjs`.
+- Проверено на `main`: unit 38 + 17, e2e 45/45 и 9/9, p95 задержки проекции 96 мс, идемпотентность
+  повторной доставки, DLQ, пересчёт рекорда при удалении (цифры — §5).
+- Не проверено в этой фазе: «stats лежит → догоняет очередь» (перенесено в resilience-тесты фазы 6).
+- Разработка шла параллельно с фазой 3 в отдельном worktree; слито fast-forward.
+
+### Фаза 3 — веб-клиент (2026-12-08) ✅
+- `apps/web`: React 19 + Vite 8 + Apollo Client 4 + Tailwind 4 + shadcn/ui (radix-ui) + Recharts + date-fns `ru`,
+  типы — graphql-codegen из `docs/schema/supergraph.graphql`. MVC на клиенте: страницы (View) → хуки
+  `src/hooks/*` (Controller) → кэш Apollo (Model).
+- Все экраны §8: вход/регистрация («Войти как демо»), дашборд, активная тренировка (подходы, ✓, таймер
+  отдыха, «Прошлый раз», свайп-удаление), сводка с рекордами, планы, каталог, календарь месяц/неделя,
+  история и прошедшая тренировка, прогресс, профиль, 404.
+- Проверено на `main` в браузере на демо-аккаунте после seed: полный сценарий с рекордами в сводке,
+  графики прогресса на реальных данных, 390 px без горизонтальной прокрутки на 10 маршрутах (§5).
+- При проверке найдено и исправлено переполнение карточек планов на `/workout` при 390 px.

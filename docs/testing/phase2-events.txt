@@ -1,12 +1,15 @@
-# Фаза 2: e2e пайплайна событий (стек на :5000), 2026-12-07T21:09:50Z
-PASS  НФТ-02 completeSession → statsOverview updated, p95 ≤ 3000 ms (n=20) — p50=93 ms, p95=103 ms, max=103 ms; newRecords visible after +22 ms max
+
+> ironpath@0.1.0 test:e2e:events
+> node tests/e2e/events.e2e.mjs
+
+PASS  НФТ-02 completeSession → statsOverview updated, p95 ≤ 3000 ms (n=20) — p50=89 ms, p95=96 ms, max=98 ms; newRecords visible after +19 ms max
 PASS  captured the WorkoutCompleted message of the workout — training.workout.completed
-PASS  re-published event b1793121-d476-46a1-9ad4-d9cdf959299d (#1)
-PASS  re-published event b1793121-d476-46a1-9ad4-d9cdf959299d (#2)
+PASS  re-published event ee8ca5fa-7d8e-4fe6-ba86-7d196ae0d1db (#1)
+PASS  re-published event ee8ca5fa-7d8e-4fe6-ba86-7d196ae0d1db (#2)
 PASS  redelivered event does not change statistics (idempotent consumer) — totalWorkouts 21 → 21, totalVolumeKg 9190 → 9190, records 6 → 6
 PASS  invalid message → nack without requeue → stats.dlq — stats.dlq: 1 msg
-PASS  heavier workout → new MAX_WEIGHT record — MAX_WEIGHT = 110 kg after 93 ms
-PASS  deleteSession → MAX_WEIGHT recomputed from remaining workouts — MAX_WEIGHT 110 → 105 kg (session 6b1720a1fe23f933f58674b7) after 95 ms
+PASS  heavier workout → new MAX_WEIGHT record — MAX_WEIGHT = 110 kg after 82 ms
+PASS  deleteSession → MAX_WEIGHT recomputed from remaining workouts — MAX_WEIGHT 110 → 105 kg (session 6b1738fe3ea2b6701e625c9e) after 92 ms
 PASS  deleted workout is gone from training
 
 9/9 checks passed
