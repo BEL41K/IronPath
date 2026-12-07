@@ -1,0 +1,71 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable"])
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  BICEPS
+  TRICEPS
+  FOREARMS
+  QUADS
+  HAMSTRINGS
+  GLUTES
+  CALVES
+  CORE
+  FULL_BODY
+  CARDIO
+}
+
+enum Equipment {
+  BARBELL
+  DUMBBELL
+  MACHINE
+  CABLE
+  BODYWEIGHT
+  KETTLEBELL
+  BAND
+  OTHER
+}
+
+"Cardio and time-based exercises are out of MVP scope."
+enum ExerciseType {
+  WEIGHT_REPS
+  BODYWEIGHT_REPS
+}
+
+type Exercise @key(fields: "id") {
+  id: ID!
+  name: String!
+  muscleGroup: MuscleGroup!
+  secondaryMuscles: [MuscleGroup!]!
+  equipment: Equipment!
+  type: ExerciseType!
+  instructions: String
+  isCustom: Boolean!
+}
+
+input ExerciseFilter {
+  search: String
+  muscleGroup: MuscleGroup
+  equipment: Equipment
+}
+
+input CreateExerciseInput {
+  name: String!
+  muscleGroup: MuscleGroup!
+  secondaryMuscles: [MuscleGroup!]
+  equipment: Equipment!
+  type: ExerciseType!
+  instructions: String
+}
+
+type Query {
+  "System exercises plus the caller's own custom exercises."
+  exercises(filter: ExerciseFilter): [Exercise!]!
+  exercise(id: ID!): Exercise
+}
+
+type Mutation {
+  createCustomExercise(input: CreateExerciseInput!): Exercise!
+  deleteCustomExercise(id: ID!): Boolean!
+}
