@@ -1,0 +1,149 @@
+# Фаза 2: демо-данные (make seed → GATEWAY_URL=http://localhost:5000/graphql npm run seed), 2026-12-07T21:10:05Z
+
+## Вывод seed-скрипта
+Seeding demo data via http://localhost:5000/graphql (today 2026-12-08, Europe/Moscow)
+Demo user exists (6b171fa085902e8773e17fa7): recreating its data
+Removed 25 workouts, 6 schedule entries, 3 plans; waiting for stats…
+Created 3 plans
+Logged 25 past workouts (skipped weeks: 6, 2 weeks ago)
+Scheduled 6 workouts for the next 2 weeks
+Statistics caught up 836 ms after the last workout was logged
+statsOverview: {"totalWorkouts":25,"totalVolumeKg":215056,"currentStreakWeeks":2,"longestStreakWeeks":4,"thisWeek":{"weekStart":"2026-12-07","workouts":1,"totalVolumeKg":6486}}
+personalRecords: 46
+Done. Log in as demo@ironpath.ru / Demo12345!
+
+## Статистика демо-пользователя через gateway (все запросы §5.4)
+
+### statsOverview
+{"totalWorkouts":25,"totalVolumeKg":215056,"currentStreakWeeks":2,"longestStreakWeeks":4,"thisWeek":{"weekStart":"2026-12-07","workouts":1,"totalVolumeKg":6486,"totalSets":19,"durationMin":64}}
+
+### personalRecords (46)
+Жим гантелей на наклонной скамье   EST_1RM             38.5 × 11  2026-12-07
+Жим гантелей на наклонной скамье   MAX_WEIGHT            29 × 9  2026-11-30
+Жим гантелей на наклонной скамье   SESSION_VOLUME       812  2026-12-07
+Жим ногами                         EST_1RM            232.5 × 11  2026-12-04
+Жим ногами                         MAX_WEIGHT           170 × 8  2026-11-13
+Жим ногами                         SESSION_VOLUME      5270  2026-12-04
+Жим штанги лёжа                    EST_1RM            110.5 × 9  2026-12-07
+Жим штанги лёжа                    MAX_WEIGHT            85 × 9  2026-12-07
+Жим штанги лёжа                    SESSION_VOLUME      2805  2026-12-07
+Жим штанги стоя                    EST_1RM               78 × 9  2026-12-07
+Жим штанги стоя                    MAX_WEIGHT            60 × 9  2026-12-07
+Жим штанги стоя                    SESSION_VOLUME      1440  2026-12-07
+Махи гантелями в стороны           EST_1RM             19.5 × 9  2026-12-07
+Махи гантелями в стороны           MAX_WEIGHT            15 × 9  2026-12-07
+Махи гантелями в стороны           SESSION_VOLUME       468  2026-11-09
+Молотковые сгибания                EST_1RM               24 × 12  2026-12-02
+Молотковые сгибания                MAX_WEIGHT            17 × 12  2026-12-02
+Молотковые сгибания                SESSION_VOLUME       608  2026-11-11
+Отжимания на брусьях               MAX_REPS              12 × 12  2026-11-30
+Подтягивания                       MAX_REPS               9 × 9  2026-12-02
+Подъём штанги на бицепс            EST_1RM             43.5 × 11  2026-12-02
+Подъём штанги на бицепс            MAX_WEIGHT            32 × 10  2026-11-18
+Подъём штанги на бицепс            SESSION_VOLUME       960  2026-11-18
+Подъёмы на носки стоя              MAX_WEIGHT          77.5 × 13  2026-12-04
+Подъёмы на носки стоя              SESSION_VOLUME      4270  2026-11-13
+Приседания со штангой              EST_1RM            126.5 × 7  2026-11-20
+Приседания со штангой              MAX_WEIGHT         107.5 × 4  2026-12-04
+Приседания со штангой              SESSION_VOLUME      2400  2026-11-13
+Разгибания рук на блоке            EST_1RM             39.5 × 11  2026-11-30
+Разгибания рук на блоке            MAX_WEIGHT            29 × 11  2026-11-30
+Разгибания рук на блоке            SESSION_VOLUME       986  2026-12-07
+Румынская тяга                     EST_1RM              117 × 9  2026-12-04
+Румынская тяга                     MAX_WEIGHT            90 × 7  2026-11-20
+Румынская тяга                     SESSION_VOLUME      2340  2026-12-04
+Сгибания ног лёжа                  EST_1RM               77 × 12  2026-12-04
+Сгибания ног лёжа                  MAX_WEIGHT            55 × 13  2026-12-04
+Сгибания ног лёжа                  SESSION_VOLUME      1925  2026-12-04
+Становая тяга                      EST_1RM              141 × 6  2026-11-18
+Становая тяга                      MAX_WEIGHT           120 × 5  2026-12-02
+Становая тяга                      SESSION_VOLUME      1880  2026-11-18
+Тяга верхнего блока                EST_1RM            102.5 × 11  2026-12-02
+Тяга верхнего блока                MAX_WEIGHT            75 × 8  2026-11-18
+Тяга верхнего блока                SESSION_VOLUME      2325  2026-12-02
+Тяга штанги в наклоне              EST_1RM             97.5 × 9  2026-12-02
+Тяга штанги в наклоне              MAX_WEIGHT            75 × 9  2026-12-02
+Тяга штанги в наклоне              SESSION_VOLUME      1725  2026-12-02
+
+### exerciseProgress(Жим штанги лёжа, days: 120) — 9 points
+2026-09-28  max 70 kg  1RM 91 kg  volume 2240 kg
+2026-10-05  max 72.5 kg  1RM 94.5 kg  volume 2392.5 kg
+2026-10-12  max 72.5 kg  1RM 92 kg  volume 2320 kg
+2026-10-19  max 75 kg  1RM 95 kg  volume 2250 kg
+2026-11-02  max 80 kg  1RM 101 kg  volume 2185 kg
+2026-11-09  max 77.5 kg  1RM 101 kg  volume 2402.5 kg
+2026-11-16  max 80 kg  1RM 101.5 kg  volume 2240 kg
+2026-11-30  max 82.5 kg  1RM 107.5 kg  volume 2722.5 kg
+2026-12-07  max 85 kg  1RM 110.5 kg  volume 2805 kg
+
+### exerciseProgress(Приседания со штангой, days: 120) — 8 points
+2026-10-02  max 92.5 kg  1RM 111 kg  volume 1632.5 kg
+2026-10-09  max 92.5 kg  1RM 111 kg  volume 1572.5 kg
+2026-10-16  max 95 kg  1RM 117 kg  volume 2090 kg
+2026-10-23  max 95 kg  1RM 117 kg  volume 2375 kg
+2026-11-06  max 100 kg  1RM 117 kg  volume 1962.5 kg
+2026-11-13  max 100 kg  1RM 123.5 kg  volume 2400 kg
+2026-11-20  max 105 kg  1RM 126.5 kg  volume 2370 kg
+2026-12-04  max 107.5 kg  1RM 126 kg  volume 2215 kg
+
+### weeklySummaries(weeks: 12)
+2026-09-21  workouts 0  volume 0  sets 0  0 min
+2026-09-28  workouts 3  volume 24093.5  sets 54  199 min
+2026-10-05  workouts 3  volume 25064.5  sets 54  195 min
+2026-10-12  workouts 3  volume 25274  sets 55  201 min
+2026-10-19  workouts 3  volume 26490.5  sets 55  233 min
+2026-10-26  workouts 0  volume 0  sets 0  0 min
+2026-11-02  workouts 3  volume 26558  sets 55  217 min
+2026-11-09  workouts 3  volume 26087  sets 52  219 min
+2026-11-16  workouts 3  volume 26881  sets 54  205 min
+2026-11-23  workouts 0  volume 0  sets 0  0 min
+2026-11-30  workouts 3  volume 28121.5  sets 53  182 min
+2026-12-07  workouts 1  volume 6486  sets 19  64 min
+
+### muscleDistribution(days: 30)
+QUADS         21002.5 kg  21 sets
+BACK          14857.5 kg  37 sets
+CHEST           13309 kg  40 sets
+HAMSTRINGS      11945 kg  18 sets
+CALVES        11657.5 kg  11 sets
+SHOULDERS        6892 kg  23 sets
+BICEPS           4308 kg  17 sets
+TRICEPS          3604 kg  11 sets
+
+### activityCalendar(days: 182)
+182 days (2026-06-10 … 2026-12-08), 25 with workouts; last: [{"date":"2026-12-02","workouts":1,"volumeKg":6948},{"date":"2026-12-04","workouts":1,"volumeKg":14932.5},{"date":"2026-12-07","workouts":1,"volumeKg":6486}]
+
+### mySessions (25) with newRecords via Federation (training → stats → catalog)
+2026-12-07  Push — грудь/плечи/трицепс       6486 kg  records: 11 (Жим штанги лёжа EST_1RM=110.5; Жим штанги лёжа MAX_WEIGHT=85; Жим штанги лёжа SESSION_VOLUME=2805; …)
+2026-12-04  Legs — ноги                   14932.5 kg  records: 9 (Приседания со штангой MAX_WEIGHT=107.5; Жим ногами EST_1RM=232.5; Жим ногами SESSION_VOLUME=5270; …)
+2026-12-02  Pull — спина/бицепс              6948 kg  records: 10 (Становая тяга MAX_WEIGHT=120; Тяга штанги в наклоне EST_1RM=97.5; Тяга штанги в наклоне MAX_WEIGHT=75; …)
+2026-11-30  Push — грудь/плечи/трицепс       6241 kg  records: 11 (Жим штанги лёжа EST_1RM=107.5; Жим штанги лёжа MAX_WEIGHT=82.5; Жим штанги лёжа SESSION_VOLUME=2722.5; …)
+2026-11-20  Legs — ноги                     14735 kg  records: 8 (Приседания со штангой EST_1RM=126.5; Приседания со штангой MAX_WEIGHT=105; Румынская тяга MAX_WEIGHT=90; …)
+2026-11-18  Pull — спина/бицепс            6679.5 kg  records: 7 (Становая тяга EST_1RM=141; Становая тяга SESSION_VOLUME=1880; Тяга штанги в наклоне MAX_WEIGHT=72.5; …)
+2026-11-16  Push — грудь/плечи/трицепс     5466.5 kg  records: 8 (Жим штанги лёжа EST_1RM=101.5; Жим гантелей на наклонной скамье EST_1RM=36; Жим гантелей на наклонной скамье MAX_WEIGHT=27; …)
+2026-11-13  Legs — ноги                   14937.5 kg  records: 9 (Приседания со штангой EST_1RM=123.5; Приседания со штангой SESSION_VOLUME=2400; Жим ногами EST_1RM=223.5; …)
+2026-11-11  Pull — спина/бицепс              5538 kg  records: 9 (Становая тяга EST_1RM=137; Становая тяга MAX_WEIGHT=117.5; Тяга штанги в наклоне EST_1RM=91; …)
+2026-11-09  Push — грудь/плечи/трицепс     5611.5 kg  records: 9 (Жим штанги лёжа SESSION_VOLUME=2402.5; Жим гантелей на наклонной скамье EST_1RM=35.5; Жим гантелей на наклонной скамье SESSION_VOLUME=806; …)
+2026-11-06  Legs — ноги                     14455 kg  records: 8 (Приседания со штангой MAX_WEIGHT=100; Румынская тяга EST_1RM=110.5; Румынская тяга SESSION_VOLUME=1955; …)
+2026-11-04  Pull — спина/бицепс              6575 kg  records: 12 (Становая тяга MAX_WEIGHT=115; Тяга штанги в наклоне EST_1RM=85.5; Тяга штанги в наклоне MAX_WEIGHT=67.5; …)
+2026-11-02  Push — грудь/плечи/трицепс       5528 kg  records: 11 (Жим штанги лёжа EST_1RM=101; Жим штанги лёжа MAX_WEIGHT=80; Жим штанги стоя EST_1RM=65; …)
+2026-10-23  Legs — ноги                     14650 kg  records: 7 (Приседания со штангой SESSION_VOLUME=2375; Жим ногами EST_1RM=222; Жим ногами MAX_WEIGHT=165; …)
+2026-10-21  Pull — спина/бицепс            6410.5 kg  records: 7 (Тяга штанги в наклоне EST_1RM=84.5; Тяга верхнего блока EST_1RM=85.5; Тяга верхнего блока MAX_WEIGHT=65; …)
+2026-10-19  Push — грудь/плечи/трицепс       5430 kg  records: 7 (Жим штанги лёжа EST_1RM=95; Жим штанги лёжа MAX_WEIGHT=75; Жим гантелей на наклонной скамье SESSION_VOLUME=775; …)
+2026-10-16  Legs — ноги                   13387.5 kg  records: 10 (Приседания со штангой EST_1RM=117; Приседания со штангой MAX_WEIGHT=95; Приседания со штангой SESSION_VOLUME=2090; …)
+2026-10-14  Pull — спина/бицепс            6382.5 kg  records: 7 (Становая тяга EST_1RM=135; Становая тяга SESSION_VOLUME=1800; Тяга штанги в наклоне MAX_WEIGHT=65; …)
+2026-10-12  Push — грудь/плечи/трицепс       5504 kg  records: 8 (Жим гантелей на наклонной скамье EST_1RM=34; Жим гантелей на наклонной скамье MAX_WEIGHT=26; Жим штанги стоя EST_1RM=55.5; …)
+2026-10-09  Legs — ноги                     13460 kg  records: 5 (Жим ногами SESSION_VOLUME=5120; Румынская тяга MAX_WEIGHT=82.5; Сгибания ног лёжа EST_1RM=59.5; …)
+2026-10-07  Pull — спина/бицепс              6278 kg  records: 9 (Становая тяга EST_1RM=132; Становая тяга SESSION_VOLUME=1760; Тяга штанги в наклоне EST_1RM=81.5; …)
+2026-10-05  Push — грудь/плечи/трицепс     5326.5 kg  records: 9 (Жим штанги лёжа EST_1RM=94.5; Жим штанги лёжа MAX_WEIGHT=72.5; Жим штанги лёжа SESSION_VOLUME=2392.5; …)
+2026-10-02  Legs — ноги                   13212.5 kg  records: 14 (Приседания со штангой EST_1RM=111; Приседания со штангой MAX_WEIGHT=92.5; Приседания со штангой SESSION_VOLUME=1632.5; …)
+2026-09-30  Pull — спина/бицепс              5765 kg  records: 16 (Становая тяга EST_1RM=127.5; Становая тяга MAX_WEIGHT=112.5; Становая тяга SESSION_VOLUME=1220; …)
+2026-09-28  Push — грудь/плечи/трицепс       5116 kg  records: 16 (Жим штанги лёжа EST_1RM=91; Жим штанги лёжа MAX_WEIGHT=70; Жим штанги лёжа SESSION_VOLUME=2240; …)
+
+### mySchedule (next 2 weeks)
+2026-12-09 PLANNED Pull — спина/бицепс
+2026-12-11 PLANNED Legs — ноги
+2026-12-14 PLANNED Push — грудь/плечи/трицепс
+2026-12-16 PLANNED Pull — спина/бицепс
+2026-12-18 PLANNED Legs — ноги
+2026-12-21 PLANNED Push — грудь/плечи/трицепс

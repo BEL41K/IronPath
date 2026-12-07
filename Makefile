@@ -9,7 +9,7 @@ endif
 
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
-.PHONY: help env-check env install build lint format test infra-up infra-down
+.PHONY: help env-check env install build lint format test seed infra-up infra-down
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-14s %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ format: ## Format code with Prettier
 
 test: ## Run unit tests in all workspaces
 	npm test
+
+seed: ## Create demo user and data through the gateway (GATEWAY_URL, default :4000)
+	npm run seed
 
 infra-up: env ## Start MongoDB and RabbitMQ and wait until they are healthy
 	$(COMPOSE) up -d --wait mongo rabbitmq

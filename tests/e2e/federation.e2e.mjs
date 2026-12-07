@@ -28,15 +28,27 @@ const stamp = Date.now();
 const userA = { email: `a${stamp}@test.ironpath`, password: 'Passw0rd!', displayName: 'Атлет А' };
 const userB = { email: `b${stamp}@test.ironpath`, password: 'Passw0rd!', displayName: 'Атлет Б' };
 
-// --- health
-for (const [name, port] of [
-  ['gateway', 4000],
-  ['auth', 4001],
-  ['catalog', 4002],
-  ['training', 4003],
-  ['stats', 4004],
+/** Re-runs `query` until `done(result)` or the timeout: stats is eventually consistent (НФТ-02). */
+async function poll(query, variables, options, done, timeoutMs = 3000) {
+  const started = Date.now();
+  for (;;) {
+    const result = await gql(query, variables, options);
+    if (done(result) || Date.now() - started >= timeoutMs)
+      return { ...result, waitedMs: Date.now() - started };
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+// --- health (subgraph ports follow the gateway port: 4000 → 4001..4004)
+const gatewayPort = Number(new URL(GW).port || 80);
+for (const [name, offset] of [
+  ['gateway', 0],
+  ['auth', 1],
+  ['catalog', 2],
+  ['training', 3],
+  ['stats', 4],
 ]) {
-  const r = await fetch(`http://localhost:${port}/health`);
+  const r = await fetch(`http://localhost:${gatewayPort + offset}/health`);
   check(`GET /health ${name}`, r.status === 200, `HTTP ${r.status}`);
 }
 
@@ -227,20 +239,24 @@ const schedAfter = await gql(
 );
 check('schedule entry → DONE', schedAfter.data?.mySchedule[0]?.status === 'DONE');
 
-// --- Federation across 3 subgraphs: training (session) → catalog (_entities) → stats (_entities)
-const fed = await gql(
-  `query($id: ID!) { session(id: $id) { id name plan { name } exercises { exercise { name muscleGroup } sets { reps weightKg } } newRecords { type value } } }`,
+// --- Federation across 3 subgraphs: training (session) → catalog (_entities) → stats (_entities).
+// newRecords is filled asynchronously (outbox → RabbitMQ → stats), so the query is polled.
+const fed = await poll(
+  `query($id: ID!) { session(id: $id) { id name plan { name } exercises { exercise { name muscleGroup } sets { reps weightKg } } newRecords { type value exercise { name } } } }`,
   { id: session.id },
   { token: tokenA },
+  (r) => (r.data?.session?.newRecords.length ?? 0) > 0,
 );
 check(
   'session { exercises { exercise { name } } newRecords } via Federation',
   !fed.errors &&
     fed.data?.session.exercises[0].exercise.name === 'Жим штанги лёжа' &&
-    Array.isArray(fed.data.session.newRecords),
+    fed.data.session.newRecords.length > 0,
   fed.errors
     ? JSON.stringify(fed.errors)
-    : `plan="${fed.data.session.plan.name}", newRecords=${fed.data.session.newRecords.length} (filled in phase 2)`,
+    : `plan="${fed.data.session.plan.name}", newRecords=${fed.data.session.newRecords
+        .map((r) => `${r.type}=${r.value}`)
+        .join(', ')} after ${fed.waitedMs} ms`,
 );
 const last = await gql(
   `query($e: ID!) { lastPerformance(exerciseId: $e) { sets { reps weightKg } } }`,
@@ -296,16 +312,20 @@ const future = await gql(
 );
 check('logPastWorkout in the future → BAD_USER_INPUT', code(future) === 'BAD_USER_INPUT');
 
-// --- stats subgraph reachable
-const stats = await gql(
-  `{ statsOverview { totalWorkouts thisWeek { weekStart } } personalRecords { type } }`,
+// --- stats read model built from the events of both workouts
+const stats = await poll(
+  `{ statsOverview { totalWorkouts currentStreakWeeks thisWeek { weekStart workouts } } personalRecords { type } }`,
   {},
   { token: tokenA },
+  (r) => r.data?.statsOverview.totalWorkouts === 2,
 );
 check(
-  'statsOverview / personalRecords (empty read model)',
-  !stats.errors,
-  JSON.stringify(stats.data?.statsOverview),
+  'statsOverview / personalRecords (projection of 2 workouts)',
+  !stats.errors &&
+    stats.data.statsOverview.totalWorkouts === 2 &&
+    stats.data.statsOverview.currentStreakWeeks >= 1 &&
+    stats.data.personalRecords.length > 0,
+  `${JSON.stringify(stats.data?.statsOverview)}, records=${stats.data?.personalRecords.length}`,
 );
 
 // --- НФТ-03 security at the edge
