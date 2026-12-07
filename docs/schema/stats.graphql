@@ -1,0 +1,91 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable"])
+
+scalar DateTime
+scalar Date
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  BICEPS
+  TRICEPS
+  FOREARMS
+  QUADS
+  HAMSTRINGS
+  GLUTES
+  CALVES
+  CORE
+  FULL_BODY
+  CARDIO
+}
+
+"Owned by catalog-service; stats only references it by id."
+type Exercise @key(fields: "id", resolvable: false) {
+  id: ID!
+}
+
+enum RecordType {
+  MAX_WEIGHT
+  EST_1RM
+  SESSION_VOLUME
+  MAX_REPS
+}
+
+type PersonalRecord {
+  exercise: Exercise!
+  type: RecordType!
+  value: Float!
+  reps: Int
+  achievedAt: DateTime!
+  sessionId: ID!
+}
+
+type ExerciseProgressPoint {
+  date: Date!
+  maxWeightKg: Float!
+  estimated1RmKg: Float!
+  volumeKg: Float!
+}
+
+type WeeklySummary {
+  weekStart: Date!
+  workouts: Int!
+  totalVolumeKg: Float!
+  totalSets: Int!
+  durationMin: Int!
+}
+
+type MuscleVolume {
+  muscleGroup: MuscleGroup!
+  volumeKg: Float!
+  sets: Int!
+}
+
+type ActivityDay {
+  date: Date!
+  workouts: Int!
+  volumeKg: Float!
+}
+
+type StatsOverview {
+  totalWorkouts: Int!
+  totalVolumeKg: Float!
+  currentStreakWeeks: Int!
+  longestStreakWeeks: Int!
+  thisWeek: WeeklySummary!
+}
+
+"Owned by training-service; stats contributes the records achieved in the session."
+type WorkoutSession @key(fields: "id") {
+  id: ID!
+  newRecords: [PersonalRecord!]!
+}
+
+type Query {
+  statsOverview: StatsOverview!
+  personalRecords: [PersonalRecord!]!
+  exerciseProgress(exerciseId: ID!, days: Int = 120): [ExerciseProgressPoint!]!
+  weeklySummaries(weeks: Int = 8): [WeeklySummary!]!
+  muscleDistribution(days: Int = 30): [MuscleVolume!]!
+  activityCalendar(days: Int = 182): [ActivityDay!]!
+}

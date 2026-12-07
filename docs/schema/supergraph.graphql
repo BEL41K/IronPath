@@ -1,0 +1,350 @@
+type ActivityDay {
+  date: Date!
+  workouts: Int!
+  volumeKg: Float!
+}
+
+type AuthPayload {
+  accessToken: String!
+  user: User!
+}
+
+input CreateExerciseInput {
+  name: String!
+  muscleGroup: MuscleGroup!
+  secondaryMuscles: [MuscleGroup!]
+  equipment: Equipment!
+  type: ExerciseType!
+  instructions: String
+}
+
+scalar Date
+
+scalar DateTime
+
+enum Equipment {
+  BARBELL
+  DUMBBELL
+  MACHINE
+  CABLE
+  BODYWEIGHT
+  KETTLEBELL
+  BAND
+  OTHER
+}
+
+"""Owned by catalog-service; stats only references it by id."""
+type Exercise {
+  id: ID!
+  name: String!
+  muscleGroup: MuscleGroup!
+  secondaryMuscles: [MuscleGroup!]!
+  equipment: Equipment!
+  type: ExerciseType!
+  instructions: String
+  isCustom: Boolean!
+}
+
+input ExerciseFilter {
+  search: String
+  muscleGroup: MuscleGroup
+  equipment: Equipment
+}
+
+type ExerciseProgressPoint {
+  date: Date!
+  maxWeightKg: Float!
+  estimated1RmKg: Float!
+  volumeKg: Float!
+}
+
+"""Cardio and time-based exercises are out of MVP scope."""
+enum ExerciseType {
+  WEIGHT_REPS
+  BODYWEIGHT_REPS
+}
+
+enum FitnessGoal {
+  STRENGTH
+  HYPERTROPHY
+  ENDURANCE
+  WEIGHT_LOSS
+  GENERAL
+}
+
+type LastPerformance {
+  sessionId: ID!
+  performedAt: DateTime!
+  sets: [WorkoutSet!]!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  BICEPS
+  TRICEPS
+  FOREARMS
+  QUADS
+  HAMSTRINGS
+  GLUTES
+  CALVES
+  CORE
+  FULL_BODY
+  CARDIO
+}
+
+type MuscleVolume {
+  muscleGroup: MuscleGroup!
+  volumeKg: Float!
+  sets: Int!
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  updateProfile(input: UpdateProfileInput!): User!
+  createCustomExercise(input: CreateExerciseInput!): Exercise!
+  deleteCustomExercise(id: ID!): Boolean!
+  createPlan(input: PlanInput!): WorkoutPlan!
+  updatePlan(id: ID!, input: PlanInput!): WorkoutPlan!
+
+  """
+  Soft delete: the plan disappears from myPlans, history and schedule keep resolving it.
+  """
+  deletePlan(id: ID!): Boolean!
+  duplicatePlan(id: ID!): WorkoutPlan!
+  schedulePlan(planId: ID!, date: Date!): ScheduledWorkout!
+  unschedule(id: ID!): Boolean!
+
+  """
+  With a plan, copies its exercises and creates targetSets empty sets for each.
+  """
+  startSession(input: StartSessionInput!): WorkoutSession!
+  addSessionExercise(sessionId: ID!, exerciseId: ID!): WorkoutSession!
+  removeSessionExercise(sessionId: ID!, exerciseId: ID!): WorkoutSession!
+
+  """
+  Appends a set to an exercise of the session; input.completed defaults to true.
+  """
+  logSet(sessionId: ID!, exerciseId: ID!, input: SetInput!): WorkoutSession!
+  updateSet(sessionId: ID!, setId: ID!, input: SetInput!): WorkoutSession!
+  deleteSet(sessionId: ID!, setId: ID!): WorkoutSession!
+
+  """Publishes WorkoutCompleted via the outbox."""
+  completeSession(id: ID!, notes: String): WorkoutSession!
+  discardSession(id: ID!): Boolean!
+
+  """Creates an already COMPLETED session and publishes WorkoutCompleted."""
+  logPastWorkout(input: PastWorkoutInput!): WorkoutSession!
+
+  """Publishes WorkoutDeleted."""
+  deleteSession(id: ID!): Boolean!
+}
+
+input PastExerciseInput {
+  exerciseId: ID!
+  sets: [SetInput!]!
+}
+
+input PastWorkoutInput {
+  name: String!
+  planId: ID
+  startedAt: DateTime!
+  durationMin: Int!
+  notes: String
+  exercises: [PastExerciseInput!]!
+}
+
+type PersonalRecord {
+  exercise: Exercise!
+  type: RecordType!
+  value: Float!
+  reps: Int
+  achievedAt: DateTime!
+  sessionId: ID!
+}
+
+type PlanExercise {
+  exercise: Exercise!
+  order: Int!
+  targetSets: Int!
+  targetReps: Int!
+  targetWeightKg: Float
+  restSeconds: Int!
+  notes: String
+}
+
+input PlanExerciseInput {
+  exerciseId: ID!
+  targetSets: Int!
+  targetReps: Int!
+  targetWeightKg: Float
+  restSeconds: Int
+  notes: String
+}
+
+input PlanInput {
+  name: String!
+  description: String
+  color: String
+  exercises: [PlanExerciseInput!]!
+}
+
+type Query {
+  """Current user; null for anonymous requests."""
+  me: User
+
+  """System exercises plus the caller's own custom exercises."""
+  exercises(filter: ExerciseFilter): [Exercise!]!
+  exercise(id: ID!): Exercise
+  statsOverview: StatsOverview!
+  personalRecords: [PersonalRecord!]!
+  exerciseProgress(exerciseId: ID!, days: Int = 120): [ExerciseProgressPoint!]!
+  weeklySummaries(weeks: Int = 8): [WeeklySummary!]!
+  muscleDistribution(days: Int = 30): [MuscleVolume!]!
+  activityCalendar(days: Int = 182): [ActivityDay!]!
+  myPlans: [WorkoutPlan!]!
+  plan(id: ID!): WorkoutPlan
+  mySchedule(from: Date!, to: Date!): [ScheduledWorkout!]!
+  activeSession: WorkoutSession
+  mySessions(limit: Int = 20, offset: Int = 0): SessionPage!
+  session(id: ID!): WorkoutSession
+  lastPerformance(exerciseId: ID!): LastPerformance
+}
+
+enum RecordType {
+  MAX_WEIGHT
+  EST_1RM
+  SESSION_VOLUME
+  MAX_REPS
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+  displayName: String!
+}
+
+type ScheduledWorkout {
+  id: ID!
+  date: Date!
+  plan: WorkoutPlan!
+  status: ScheduleStatus!
+  sessionId: ID
+}
+
+"""MISSED is computed on read: a PLANNED entry whose date is in the past."""
+enum ScheduleStatus {
+  PLANNED
+  DONE
+  MISSED
+}
+
+type SessionExercise {
+  exercise: Exercise!
+  order: Int!
+  restSeconds: Int!
+  sets: [WorkoutSet!]!
+}
+
+type SessionPage {
+  items: [WorkoutSession!]!
+  total: Int!
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+input SetInput {
+  reps: Int!
+  weightKg: Float!
+  completed: Boolean
+  rpe: Float
+}
+
+input StartSessionInput {
+  planId: ID
+  scheduledWorkoutId: ID
+  name: String
+}
+
+type StatsOverview {
+  totalWorkouts: Int!
+  totalVolumeKg: Float!
+  currentStreakWeeks: Int!
+  longestStreakWeeks: Int!
+  thisWeek: WeeklySummary!
+}
+
+input UpdateProfileInput {
+  displayName: String
+  heightCm: Int
+  weightKg: Float
+  goal: FitnessGoal
+}
+
+type User {
+  id: ID!
+  email: String!
+  displayName: String!
+  heightCm: Int
+  weightKg: Float
+  goal: FitnessGoal
+  createdAt: DateTime!
+}
+
+type WeeklySummary {
+  weekStart: Date!
+  workouts: Int!
+  totalVolumeKg: Float!
+  totalSets: Int!
+  durationMin: Int!
+}
+
+type WorkoutPlan {
+  id: ID!
+  name: String!
+  description: String
+  color: String
+  exercises: [PlanExercise!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+"""
+Owned by training-service; stats contributes the records achieved in the session.
+"""
+type WorkoutSession {
+  id: ID!
+  newRecords: [PersonalRecord!]!
+  name: String!
+  plan: WorkoutPlan
+  status: SessionStatus!
+  startedAt: DateTime!
+  finishedAt: DateTime
+  durationSec: Int
+  notes: String
+  exercises: [SessionExercise!]!
+
+  """Sum of reps x weightKg over completed sets."""
+  totalVolumeKg: Float!
+
+  """Number of completed sets."""
+  totalSets: Int!
+}
+
+type WorkoutSet {
+  id: ID!
+  reps: Int!
+  weightKg: Float!
+  completed: Boolean!
+  rpe: Float
+}

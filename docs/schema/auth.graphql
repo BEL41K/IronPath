@@ -1,0 +1,55 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable"])
+
+scalar DateTime
+
+enum FitnessGoal {
+  STRENGTH
+  HYPERTROPHY
+  ENDURANCE
+  WEIGHT_LOSS
+  GENERAL
+}
+
+type User @key(fields: "id") {
+  id: ID!
+  email: String!
+  displayName: String!
+  heightCm: Int
+  weightKg: Float
+  goal: FitnessGoal
+  createdAt: DateTime!
+}
+
+type AuthPayload {
+  accessToken: String!
+  user: User!
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+  displayName: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input UpdateProfileInput {
+  displayName: String
+  heightCm: Int
+  weightKg: Float
+  goal: FitnessGoal
+}
+
+type Query {
+  "Current user; null for anonymous requests."
+  me: User
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  updateProfile(input: UpdateProfileInput!): User!
+}

@@ -13,10 +13,16 @@ export default tseslint.config(
   {
     languageOptions: {
       globals: { ...globals.node },
+      // NestJS DI reads constructor parameter types via emitDecoratorMetadata: such imports are runtime
+      // values, and consistent-type-imports must not turn them into `import type`.
+      parserOptions: { emitDecoratorMetadata: true, experimentalDecorators: true },
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
