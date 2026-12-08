@@ -26,7 +26,12 @@ export function WeeklyVolumeChart({
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={[...weeks]} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
         <CartesianGrid stroke="var(--border)" vertical={false} />
-        <XAxis dataKey="weekStart" tickFormatter={(d: string) => formatDate(d, 'd.MM')} {...AXIS} />
+        <XAxis
+          dataKey="weekStart"
+          tickFormatter={(d: string) => formatDate(d, 'd.MM')}
+          minTickGap={16}
+          {...AXIS}
+        />
         <YAxis tickFormatter={compactKg} width={52} {...AXIS} />
         <Tooltip
           {...TOOLTIP}
