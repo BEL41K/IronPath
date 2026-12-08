@@ -24,7 +24,7 @@ export function ProfilePage() {
       ) : (
         <div className="space-y-4">
           <Card>
-            <CardHeader className="flex-row items-center gap-4">
+            <CardHeader className="flex-nowrap items-center justify-start gap-4">
               <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/15 text-2xl font-bold text-primary">
                 {user.displayName.slice(0, 1).toUpperCase()}
               </span>

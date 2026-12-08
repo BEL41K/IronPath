@@ -24,10 +24,10 @@ export function WeeklyVolumeChart({
 }) {
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <BarChart data={[...weeks]} margin={{ top: 8, right: 4, bottom: 0, left: -16 }}>
+      <BarChart data={[...weeks]} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
         <CartesianGrid stroke="var(--border)" vertical={false} />
         <XAxis dataKey="weekStart" tickFormatter={(d: string) => formatDate(d, 'd.MM')} {...AXIS} />
-        <YAxis tickFormatter={compactKg} width={44} {...AXIS} />
+        <YAxis tickFormatter={compactKg} width={48} {...AXIS} />
         <Tooltip
           {...TOOLTIP}
           labelFormatter={(d) => `Неделя с ${formatDate(String(d), 'd MMMM')}`}
