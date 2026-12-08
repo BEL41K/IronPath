@@ -53,7 +53,7 @@ export function WorkoutSummaryDialog({
           <SummaryTile icon={Layers} label="Подходы" value={formatNumber(summary?.totalSets ?? 0, 0)} />
         </div>
 
-        <section className="rounded-xl border bg-card p-4" aria-live="polite">
+        <section className="rounded-3xl border bg-card p-4" aria-live="polite">
           <h3 className="mb-3 flex items-center gap-2 font-semibold">
             <Trophy className="size-5 text-warning" />
             Новые рекорды
@@ -72,13 +72,13 @@ export function WorkoutSummaryDialog({
               {records.map((r) => (
                 <li
                   key={`${r.exercise.id}:${r.type}`}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-warning/10 px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-warning/10 px-3 py-2"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">🏆 {r.exercise.name}</span>
                     <span className="block text-xs text-muted-foreground">{RECORD_LABEL[r.type]}</span>
                   </span>
-                  <span className="shrink-0 font-bold text-warning tabular-nums">
+                  <span className="shrink-0 font-display font-extrabold text-warning">
                     {formatRecordValue(r.type, r.value, r.reps)}
                   </span>
                 </li>
@@ -100,10 +100,10 @@ export function WorkoutSummaryDialog({
 
 function SummaryTile({ icon: Icon, label, value }: { icon: typeof Clock; label: string; value: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-xl bg-secondary px-2 py-3 text-center">
+    <div className="flex flex-col items-center gap-1 rounded-3xl bg-secondary px-2 py-3 text-center">
       <Icon className="size-4 text-primary" />
-      <span className="text-base leading-tight font-bold tabular-nums">{value}</span>
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <span className="font-display text-lg leading-tight font-extrabold">{value}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }

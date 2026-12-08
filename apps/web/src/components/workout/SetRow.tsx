@@ -91,10 +91,10 @@ export function SetRow(props: SetRowProps) {
   }
 
   const inputClass =
-    'h-11 w-full min-w-0 rounded-lg border border-transparent bg-secondary text-center text-base font-semibold tabular-nums outline-none placeholder:text-muted-foreground/60 focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:opacity-60';
+    'h-12 w-full min-w-0 rounded-xl border-2 border-transparent bg-muted text-center font-display text-lg font-extrabold tabular-nums outline-none placeholder:text-muted-foreground/60 focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:opacity-60';
 
   return (
-    <div className="relative overflow-hidden rounded-lg">
+    <div className="relative overflow-hidden rounded-2xl">
       {(offset !== 0 || dragging) && (
         <button
           type="button"
@@ -108,7 +108,7 @@ export function SetRow(props: SetRowProps) {
       )}
       <div
         className={cn(
-          'relative grid touch-pan-y grid-cols-[1.75rem_minmax(0,1fr)_4.25rem_3.5rem_2.75rem] items-center gap-1.5 bg-card px-1 py-1 transition-[transform,background-color] md:grid-cols-[2rem_minmax(0,1fr)_5rem_4.5rem_2.75rem_2.25rem] md:gap-2',
+          'relative grid touch-pan-y grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_3.75rem_3rem] items-center gap-1.5 bg-card px-1 py-1 transition-[transform,background-color] md:grid-cols-[2.25rem_minmax(0,1fr)_6rem_5rem_3rem_2.5rem] md:gap-2',
           completed && 'bg-[color-mix(in_oklab,var(--success)_14%,var(--card))]',
           dragging ? 'duration-0' : 'duration-200',
         )}
@@ -120,7 +120,10 @@ export function SetRow(props: SetRowProps) {
         onClick={() => offset !== 0 && setOffset(0)}
       >
         <span
-          className={cn('text-center text-sm font-bold text-muted-foreground', completed && 'text-success')}
+          className={cn(
+            'text-center font-display text-base font-extrabold text-muted-foreground',
+            completed && 'text-success',
+          )}
         >
           {index + 1}
         </span>
@@ -128,7 +131,7 @@ export function SetRow(props: SetRowProps) {
           type="button"
           onClick={fillFromPrevious}
           disabled={!previous || pending}
-          className="truncate rounded-md px-1 py-2 text-left text-sm text-muted-foreground tabular-nums enabled:hover:text-foreground"
+          className="truncate rounded-lg px-1 py-2 text-left text-base text-muted-foreground enabled:hover:text-foreground"
           title={previous ? 'Подставить значения прошлого раза' : undefined}
         >
           {previous ? `${formatNumber(previous.weightKg)} × ${previous.reps}` : '—'}
@@ -164,10 +167,10 @@ export function SetRow(props: SetRowProps) {
           aria-pressed={completed}
           aria-label={completed ? `Снять отметку с подхода ${index + 1}` : `Отметить подход ${index + 1}`}
           className={cn(
-            'flex size-11 items-center justify-center rounded-lg border-2 transition-colors',
+            'flex size-12 items-center justify-center rounded-xl border-2 transition-colors',
             completed
-              ? 'border-success bg-success text-background'
-              : 'border-border bg-secondary text-muted-foreground hover:border-primary hover:text-primary',
+              ? 'border-success bg-success text-white'
+              : 'border-input bg-card text-muted-foreground hover:border-success hover:text-success',
           )}
         >
           {pending ? (
@@ -180,10 +183,10 @@ export function SetRow(props: SetRowProps) {
           type="button"
           onClick={props.onDelete}
           disabled={pending}
-          className="hidden size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive md:flex"
+          className="hidden size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive md:flex"
           aria-label={`Удалить подход ${index + 1}`}
         >
-          <Trash2 className="size-4" />
+          <Trash2 className="size-5" />
         </button>
       </div>
     </div>

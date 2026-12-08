@@ -37,9 +37,9 @@ export function DashboardPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">{greeting(d.today)},</p>
+          <p className="text-base text-muted-foreground">{greeting(d.today)},</p>
           {user ? (
-            <h1 className="truncate text-2xl font-bold tracking-tight md:text-3xl">{user.displayName}</h1>
+            <h1 className="truncate text-3xl font-extrabold md:text-4xl">{user.displayName}</h1>
           ) : (
             <Skeleton className="mt-1 h-8 w-40" />
           )}
@@ -56,8 +56,8 @@ export function DashboardPage() {
         <ErrorState message={errorMessage(d.error)} onRetry={d.refetch} />
       ) : (
         <>
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold text-muted-foreground">Эта неделя</h2>
+          <section className="space-y-3">
+            <h2 className="text-xl font-extrabold">Эта неделя</h2>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {d.loading || !week ? (
                 Array.from({ length: 4 }, (_, i) => <StatCardSkeleton key={i} />)
@@ -68,22 +68,33 @@ export function DashboardPage() {
                     value={week.workouts}
                     hint={`${week.totalSets} ${plural(week.totalSets, ['подход', 'подхода', 'подходов'])}`}
                     icon={Dumbbell}
+                    tone="blue"
                   />
-                  <StatCard label="Объём" value={formatVolume(week.totalVolumeKg)} icon={Weight} />
-                  <StatCard label="Время" value={formatDuration(week.durationMin * 60)} icon={Clock} />
+                  <StatCard
+                    label="Объём"
+                    value={formatVolume(week.totalVolumeKg)}
+                    icon={Weight}
+                    tone="violet"
+                  />
+                  <StatCard
+                    label="Время"
+                    value={formatDuration(week.durationMin * 60)}
+                    icon={Clock}
+                    tone="green"
+                  />
                   <StatCard
                     label="Серия недель"
-                    value={`${streak} 🔥`}
+                    value={streak}
                     hint={`Рекорд: ${d.overview?.longestStreakWeeks ?? 0} ${plural(d.overview?.longestStreakWeeks ?? 0, ['неделя', 'недели', 'недель'])}`}
                     icon={Flame}
-                    accent={streak > 0}
+                    tone="orange"
                   />
                 </>
               )}
             </div>
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -170,7 +181,7 @@ export function DashboardPage() {
                             {RECORD_LABEL[r.type]} · {formatRelative(r.achievedAt)}
                           </span>
                         </span>
-                        <span className="shrink-0 font-semibold text-warning tabular-nums">
+                        <span className="shrink-0 font-display text-lg font-extrabold text-warning">
                           {formatRecordValue(r.type, r.value, r.reps)}
                         </span>
                       </li>

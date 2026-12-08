@@ -60,7 +60,7 @@ export function PlansPage() {
                   style={plan.color ? { backgroundColor: plan.color } : undefined}
                 />
                 <Link to={`/plans/${plan.id}`} className="block px-5">
-                  <h2 className="truncate text-lg font-semibold">{plan.name}</h2>
+                  <h2 className="truncate text-xl font-extrabold">{plan.name}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {plan.exercises.length}{' '}
                     {plural(plan.exercises.length, ['упражнение', 'упражнения', 'упражнений'])} · {sets}{' '}

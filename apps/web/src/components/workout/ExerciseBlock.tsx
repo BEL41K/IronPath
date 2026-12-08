@@ -21,16 +21,16 @@ export function ExerciseBlock({ item, previous, ...on }: ExerciseBlockProps) {
   const done = item.sets.filter((s) => s.completed).length;
 
   return (
-    <Card className="gap-3 py-4">
-      <div className="flex items-start gap-3 px-4">
+    <Card className="gap-3 py-5">
+      <div className="flex items-start gap-3 px-5">
         <div className="min-w-0 flex-1">
-          <h3 className="text-base leading-tight font-semibold text-primary">{item.exercise.name}</h3>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <h3 className="text-xl leading-tight font-extrabold">{item.exercise.name}</h3>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <span>
               {MUSCLE_LABEL[item.exercise.muscleGroup]} · {EQUIPMENT_LABEL[item.exercise.equipment]}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Timer className="size-3.5" />
+              <Timer className="size-4" />
               отдых {formatClock(item.restSeconds)}
             </span>
             <span>
@@ -49,15 +49,15 @@ export function ExerciseBlock({ item, previous, ...on }: ExerciseBlockProps) {
         </Button>
       </div>
 
-      <div className="px-3">
-        <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_4.25rem_3.5rem_2.75rem] gap-1.5 px-1 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:grid-cols-[2rem_minmax(0,1fr)_5rem_4.5rem_2.75rem_2.25rem] md:gap-2">
+      <div className="px-4">
+        <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_3.75rem_3rem] gap-1.5 px-1 pb-1 text-xs font-bold whitespace-nowrap text-muted-foreground md:grid-cols-[2.25rem_minmax(0,1fr)_6rem_5rem_3rem_2.5rem] md:gap-2">
           <span className="text-center">№</span>
           <span title={previous ? formatDateTimeHuman(previous.performedAt) : undefined}>Прошлый раз</span>
           <span className="text-center">кг</span>
           <span className="text-center">Повт.</span>
           <span className="text-center">✓</span>
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {item.sets.map((set, index) => (
             <SetRow
               key={set.id}
@@ -76,7 +76,7 @@ export function ExerciseBlock({ item, previous, ...on }: ExerciseBlockProps) {
         {item.sets.length === 0 && (
           <p className="py-3 text-center text-sm text-muted-foreground">Подходов пока нет</p>
         )}
-        <Button variant="secondary" className="mt-2 w-full" onClick={on.onAddSet}>
+        <Button variant="secondary" className="mt-3 w-full" onClick={on.onAddSet}>
           <Plus />
           Добавить подход
         </Button>

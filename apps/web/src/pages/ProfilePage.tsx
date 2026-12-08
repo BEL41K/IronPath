@@ -20,7 +20,7 @@ export function ProfilePage() {
     <div className="mx-auto max-w-xl">
       <PageHeader title="Профиль" />
       {!user || !draft ? (
-        <Skeleton className="h-96 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-3xl" />
       ) : (
         <div className="space-y-4">
           <Card>
@@ -94,7 +94,10 @@ export function ProfilePage() {
                   </NativeSelect>
                 </div>
                 {f.error && (
-                  <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  <p
+                    role="alert"
+                    className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  >
                     {f.error}
                   </p>
                 )}

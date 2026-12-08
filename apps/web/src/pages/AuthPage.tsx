@@ -13,7 +13,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const isLogin = mode === 'login';
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_60%)] px-4 py-10">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <Logo className="text-2xl" />
@@ -21,7 +21,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         </div>
 
         <Card>
-          <CardHeader className="flex-col">
+          <CardHeader className="flex-col items-start gap-1">
             <CardTitle className="text-xl">{isLogin ? 'Вход' : 'Регистрация'}</CardTitle>
             <CardDescription>
               {isLogin ? 'Войдите, чтобы продолжить тренировки' : 'Создайте аккаунт за минуту'}
@@ -66,7 +66,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
               </div>
 
               {form.error && (
-                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {form.error}
                 </p>
               )}

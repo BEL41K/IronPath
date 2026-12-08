@@ -52,7 +52,7 @@ export function SessionDetailPage() {
           </Link>
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold tracking-tight">{s.name}</h1>
+          <h1 className="text-3xl font-extrabold">{s.name}</h1>
           <p className="text-sm text-muted-foreground">
             {formatDateTimeHuman(s.startedAt)}
             {s.plan && ` · план «${s.plan.name}»`}
@@ -76,13 +76,19 @@ export function SessionDetailPage() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <StatCard compact label="Время" value={formatDuration(s.durationSec ?? 0)} icon={Clock} />
-        <StatCard compact label="Объём" value={formatVolume(s.totalVolumeKg)} icon={Weight} />
-        <StatCard compact label="Подходы" value={s.totalSets} icon={Layers} />
+        <StatCard
+          compact
+          label="Время"
+          value={formatDuration(s.durationSec ?? 0)}
+          icon={Clock}
+          tone="green"
+        />
+        <StatCard compact label="Объём" value={formatVolume(s.totalVolumeKg)} icon={Weight} tone="violet" />
+        <StatCard compact label="Подходы" value={s.totalSets} icon={Layers} tone="blue" />
       </div>
 
       {s.newRecords.length > 0 && (
-        <Card className="border-warning/30 bg-warning/5">
+        <Card className="border-transparent bg-tint-orange shadow-none">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Trophy className="size-5 text-warning" />
@@ -94,13 +100,13 @@ export function SessionDetailPage() {
               {s.newRecords.map((r) => (
                 <li
                   key={`${r.exercise.id}:${r.type}`}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-background/40 px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-card px-4 py-3"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{r.exercise.name}</span>
-                    <span className="block text-xs text-muted-foreground">{RECORD_LABEL[r.type]}</span>
+                    <span className="block truncate font-semibold">{r.exercise.name}</span>
+                    <span className="block text-sm text-muted-foreground">{RECORD_LABEL[r.type]}</span>
                   </span>
-                  <span className="shrink-0 font-bold text-warning tabular-nums">
+                  <span className="shrink-0 font-display text-lg font-extrabold text-warning">
                     {formatRecordValue(r.type, r.value, r.reps)}
                   </span>
                 </li>
@@ -121,13 +127,13 @@ export function SessionDetailPage() {
         {s.exercises.map((e) => (
           <Card key={e.exercise.id} className="gap-3 py-4">
             <div className="px-4">
-              <h2 className="font-semibold text-primary">{e.exercise.name}</h2>
+              <h2 className="text-lg font-extrabold">{e.exercise.name}</h2>
               <p className="text-xs text-muted-foreground">
                 {MUSCLE_LABEL[e.exercise.muscleGroup]} · {EQUIPMENT_LABEL[e.exercise.equipment]}
               </p>
             </div>
             <div className="px-4">
-              <div className="grid grid-cols-[2rem_1fr_1fr_2rem] gap-2 border-b pb-1.5 text-[11px] font-semibold text-muted-foreground uppercase">
+              <div className="grid grid-cols-[2rem_1fr_1fr_2rem] gap-2 border-b pb-1.5 text-xs font-bold text-muted-foreground">
                 <span>№</span>
                 <span>Вес</span>
                 <span>Повторы</span>
@@ -140,7 +146,7 @@ export function SessionDetailPage() {
                   <div
                     key={set.id}
                     className={cn(
-                      'grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2 py-1.5 text-sm tabular-nums',
+                      'grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2 py-2 text-base',
                       !set.completed && 'text-muted-foreground line-through',
                     )}
                   >

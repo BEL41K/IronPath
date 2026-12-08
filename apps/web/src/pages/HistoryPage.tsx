@@ -58,7 +58,7 @@ export function HistoryPage() {
                     <ColorDot color={s.plan?.color} className="mt-1.5" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate font-semibold">{s.name}</h2>
+                        <h2 className="truncate text-lg font-bold">{s.name}</h2>
                         {records > 0 && (
                           <Badge variant="warning">
                             🏆 {records} {plural(records, ['рекорд', 'рекорда', 'рекордов'])}
@@ -69,7 +69,7 @@ export function HistoryPage() {
                     </div>
                     <ChevronRight className="mt-1 size-5 shrink-0 text-muted-foreground" />
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 pl-6 text-sm tabular-nums">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 pl-6 text-base">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="size-4 text-muted-foreground" />
                       {formatDuration(s.durationSec ?? 0)}

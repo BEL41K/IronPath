@@ -61,7 +61,7 @@ export function PlanEditorPage() {
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
-        <h1 className="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight">
+        <h1 className="min-w-0 flex-1 truncate text-3xl font-extrabold">
           {editor.isNew ? 'Новый план' : draft.name || 'План'}
         </h1>
         {!editor.isNew && (
@@ -142,7 +142,7 @@ export function PlanEditorPage() {
       </Card>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Упражнения ({draft.exercises.length})</h2>
+        <h2 className="text-xl font-extrabold">Упражнения ({draft.exercises.length})</h2>
         {draft.exercises.length === 0 && (
           <EmptyState
             icon={Dumbbell}
@@ -174,12 +174,12 @@ export function PlanEditorPage() {
       </section>
 
       {editor.error && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {editor.error}
         </p>
       )}
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-60">
+      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-64">
         <div className="mx-auto flex max-w-6xl items-center justify-end gap-2 md:px-4">
           {editor.dirty && (
             <span className="mr-auto text-sm text-muted-foreground">Есть несохранённые изменения</span>
@@ -237,7 +237,7 @@ function PlanExerciseCard({
   onMove(delta: -1 | 1): void;
   onRemove(): void;
 }) {
-  const field = 'h-11 text-center tabular-nums';
+  const field = 'h-12 text-center font-display text-lg font-extrabold tabular-nums';
   return (
     <Card className="gap-3 px-4 py-4">
       <div className="flex items-center gap-2">
@@ -331,9 +331,7 @@ function NumberField({
 }) {
   return (
     <label className="min-w-0 space-y-1">
-      <span className="block truncate text-center text-[11px] font-medium text-muted-foreground">
-        {label}
-      </span>
+      <span className="block truncate text-center text-xs font-medium text-muted-foreground">{label}</span>
       <Input
         value={value}
         inputMode={inputMode}

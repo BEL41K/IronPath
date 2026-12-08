@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
 import { AuthProvider } from '@/app/AuthProvider';
 import { createApolloClient } from '@/lib/apollo';
+import '@fontsource-variable/nunito';
+import '@fontsource-variable/onest';
 import './index.css';
 
 setDefaultOptions({ locale: ru, weekStartsOn: 1 });

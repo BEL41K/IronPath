@@ -26,22 +26,27 @@ export default function ProgressPage() {
           Array.from({ length: 4 }, (_, i) => <StatCardSkeleton key={i} />)
         ) : (
           <>
-            <StatCard label="Всего тренировок" value={p.overview.totalWorkouts} icon={Dumbbell} />
-            <StatCard label="Общий объём" value={formatVolume(p.overview.totalVolumeKg)} icon={Weight} />
+            <StatCard label="Всего тренировок" value={p.overview.totalWorkouts} icon={Dumbbell} tone="blue" />
             <StatCard
-              label="Серия недель"
-              value={`${p.overview.currentStreakWeeks} 🔥`}
-              icon={Flame}
-              accent={p.overview.currentStreakWeeks > 0}
+              label="Общий объём"
+              value={formatVolume(p.overview.totalVolumeKg)}
+              icon={Weight}
+              tone="violet"
             />
-            <StatCard label="Лучшая серия" value={`${p.overview.longestStreakWeeks} нед.`} icon={Medal} />
+            <StatCard label="Серия недель" value={p.overview.currentStreakWeeks} icon={Flame} tone="orange" />
+            <StatCard
+              label="Лучшая серия"
+              value={`${p.overview.longestStreakWeeks} нед.`}
+              icon={Medal}
+              tone="green"
+            />
           </>
         )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex-col">
+          <CardHeader className="flex-col items-start gap-1">
             <CardTitle className="flex items-center gap-2">
               <BarChart3 className="size-5 text-primary" />
               Объём по неделям
@@ -64,7 +69,7 @@ export default function ProgressPage() {
         </Card>
 
         <Card>
-          <CardHeader className="flex-col">
+          <CardHeader className="flex-col items-start gap-1">
             <CardTitle>Группы мышц</CardTitle>
             <CardDescription>Объём за 30 дней</CardDescription>
           </CardHeader>
@@ -164,7 +169,7 @@ export default function ProgressPage() {
                           {r.exercise.name}
                         </td>
                         <td className="py-2 pr-2 text-muted-foreground">{RECORD_LABEL[r.type]}</td>
-                        <td className="py-2 pr-2 text-right font-semibold whitespace-nowrap tabular-nums">
+                        <td className="py-2 pr-2 text-right font-display font-extrabold whitespace-nowrap">
                           {formatRecordValue(r.type, r.value, r.reps)}
                         </td>
                         <td className="hidden py-2 text-right whitespace-nowrap text-muted-foreground sm:table-cell">

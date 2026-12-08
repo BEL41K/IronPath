@@ -97,7 +97,7 @@ export default function ExercisesPage() {
         {b.loading ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 9 }, (_, i) => (
-              <Skeleton key={i} className="h-24 rounded-xl" />
+              <Skeleton key={i} className="h-24 rounded-3xl" />
             ))}
           </div>
         ) : b.error && b.exercises.length === 0 ? (
@@ -163,13 +163,13 @@ export default function ExercisesPage() {
                   </div>
                 )}
                 <section>
-                  <h3 className="mb-2 font-semibold">Техника</h3>
+                  <h3 className="mb-2 text-lg font-extrabold">Техника</h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {selected.instructions || 'Описание техники не добавлено.'}
                   </p>
                 </section>
                 <section>
-                  <h3 className="mb-2 flex items-center gap-2 font-semibold">
+                  <h3 className="mb-2 flex items-center gap-2 text-lg font-extrabold">
                     <Trophy className="size-4 text-warning" />
                     Ваши рекорды
                   </h3>
@@ -182,12 +182,12 @@ export default function ExercisesPage() {
                   ) : (
                     <ul className="grid grid-cols-2 gap-2">
                       {b.selectedRecords.map((r) => (
-                        <li key={r.type} className="rounded-lg bg-secondary px-3 py-2">
+                        <li key={r.type} className="rounded-2xl bg-secondary px-3 py-2">
                           <span className="block text-xs text-muted-foreground">{RECORD_LABEL[r.type]}</span>
-                          <span className="block font-bold tabular-nums">
+                          <span className="block font-display text-lg font-extrabold">
                             {formatRecordValue(r.type, r.value, r.reps)}
                           </span>
-                          <span className="block text-[11px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {formatDate(r.achievedAt, 'd MMM yyyy')}
                           </span>
                         </li>
@@ -196,7 +196,7 @@ export default function ExercisesPage() {
                   )}
                 </section>
                 <section>
-                  <h3 className="mb-2 font-semibold">Прогресс за полгода</h3>
+                  <h3 className="mb-2 text-lg font-extrabold">Прогресс за полгода</h3>
                   {b.detailsLoading ? (
                     <Skeleton className="h-44 w-full" />
                   ) : b.selectedProgress.length === 0 ? (
@@ -341,7 +341,7 @@ function CreateExerciseDialog({
             />
           </div>
           {error && (
-            <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}

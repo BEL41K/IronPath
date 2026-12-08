@@ -43,7 +43,7 @@ export function CalendarPage() {
         title="Календарь"
         description="Назначайте планы на дни и стартуйте тренировку из записи"
         actions={
-          <div className="flex rounded-lg border p-0.5" role="tablist" aria-label="Вид календаря">
+          <div className="flex rounded-full bg-muted p-1" role="tablist" aria-label="Вид календаря">
             {(['month', 'week'] as const).map((v) => (
               <button
                 key={v}
@@ -51,8 +51,8 @@ export function CalendarPage() {
                 aria-selected={c.view === v}
                 onClick={() => c.setView(v)}
                 className={cn(
-                  'h-9 rounded-md px-4 text-sm font-medium text-muted-foreground',
-                  c.view === v && 'bg-secondary text-foreground',
+                  'h-10 rounded-full px-5 text-base font-semibold text-muted-foreground',
+                  c.view === v && 'bg-card text-foreground shadow-sm',
                 )}
               >
                 {v === 'month' ? 'Месяц' : 'Неделя'}
@@ -69,7 +69,7 @@ export function CalendarPage() {
         <Button variant="outline" size="icon-sm" onClick={c.next} aria-label="Вперёд">
           <ChevronRight />
         </Button>
-        <h2 className="min-w-0 flex-1 truncate text-lg font-semibold first-letter:uppercase">{title}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-2xl font-extrabold first-letter:uppercase">{title}</h2>
         <Button variant="ghost" size="sm" onClick={c.goToday}>
           Сегодня
         </Button>
@@ -208,7 +208,7 @@ function EntryPill({ entry }: { entry: ScheduleEntry }) {
   return (
     <span
       className={cn(
-        'flex items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium',
+        'flex items-center gap-1 truncate rounded-lg px-2 py-1 text-left text-xs font-semibold',
         entry.status === 'PLANNED' && 'bg-primary/15 text-primary',
         entry.status === 'DONE' && 'bg-success/15 text-success',
         entry.status === 'MISSED' && 'bg-destructive/15 text-destructive line-through',
@@ -333,7 +333,7 @@ function DaySheet({
               )}
 
               {plans.length === 0 ? (
-                <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+                <div className="rounded-2xl border border-dashed p-4 text-center text-sm text-muted-foreground">
                   <ClipboardList className="mx-auto mb-2 size-5" />
                   Сначала создайте план —{' '}
                   <Link to="/plans/new" className="text-primary hover:underline">

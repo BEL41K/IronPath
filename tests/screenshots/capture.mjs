@@ -19,7 +19,7 @@ const MOBILE = {
   isMobile: true,
   hasTouch: true,
 };
-const COMMON = { locale: 'ru-RU', timezoneId: 'Europe/Moscow', colorScheme: 'dark' };
+const COMMON = { locale: 'ru-RU', timezoneId: 'Europe/Moscow', colorScheme: 'light' };
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();

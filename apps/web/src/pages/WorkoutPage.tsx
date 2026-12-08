@@ -52,7 +52,7 @@ export function WorkoutPage() {
   if (workout.loading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-24 w-full rounded-3xl" />
         <ListSkeleton rows={2} className="[&>*]:h-64" />
       </div>
     );
@@ -66,7 +66,7 @@ export function WorkoutPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Тренировка</h1>
+          <h1 className="text-3xl font-extrabold md:text-4xl">Тренировка</h1>
           <p className="mt-1 text-sm text-muted-foreground">Начните пустую тренировку или выберите план</p>
         </div>
 
@@ -82,7 +82,7 @@ export function WorkoutPage() {
 
         {launcher.todays.length > 0 && (
           <section className="space-y-3">
-            <h2 className="flex items-center gap-2 font-semibold">
+            <h2 className="flex items-center gap-2 text-xl font-extrabold">
               <CalendarCheck className="size-5 text-primary" />
               Запланировано на сегодня
             </h2>
@@ -104,7 +104,7 @@ export function WorkoutPage() {
         )}
 
         <section className="space-y-3">
-          <h2 className="flex items-center gap-2 font-semibold">
+          <h2 className="flex items-center gap-2 text-xl font-extrabold">
             <ClipboardList className="size-5 text-primary" />
             По плану
           </h2>
@@ -160,12 +160,12 @@ export function WorkoutPage() {
   return (
     <div className="space-y-4">
       {/* Sticky header: name, live duration, volume, finish */}
-      <div className="sticky top-14 z-20 -mx-4 border-b bg-background/90 px-4 py-3 backdrop-blur md:top-0 md:-mx-8 md:px-8">
+      <div className="sticky top-16 z-20 -mx-4 bg-background/90 px-4 py-3 backdrop-blur md:top-0 md:-mx-10 md:px-10">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-bold md:text-2xl">{session.name}</h1>
-            <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground tabular-nums">
-              <span className="inline-flex items-center gap-1 font-semibold text-primary">
+            <h1 className="truncate text-2xl font-extrabold md:text-3xl">{session.name}</h1>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-base text-muted-foreground">
+              <span className="inline-flex items-center gap-1 font-display font-extrabold text-primary tabular-nums">
                 <Timer className="size-4" />
                 {formatClock(workout.elapsedSec)}
               </span>

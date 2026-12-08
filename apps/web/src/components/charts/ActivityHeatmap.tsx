@@ -41,8 +41,8 @@ export function ActivityHeatmap({ days, today }: { days: readonly ActivityDayPoi
 
   return (
     <div className="flex gap-1.5">
-      <div className="grid shrink-0 grid-rows-[auto_repeat(7,minmax(0,1fr))] gap-[3px] pt-px text-[10px] leading-none text-muted-foreground">
-        <span className="h-3" />
+      <div className="grid shrink-0 grid-rows-[auto_repeat(7,minmax(0,1fr))] gap-1 pt-px text-xs leading-none text-muted-foreground">
+        <span className="h-4" />
         {ROW_LABELS.map((label, i) => (
           <span key={i} className="flex items-center">
             {label}
@@ -50,19 +50,19 @@ export function ActivityHeatmap({ days, today }: { days: readonly ActivityDayPoi
         ))}
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
-        <div className="mb-[3px] grid h-3 grid-cols-[repeat(26,minmax(0,1fr))] gap-[3px] text-[10px] leading-none text-muted-foreground">
+        <div className="mb-1 grid h-4 grid-cols-[repeat(26,minmax(0,1fr))] gap-1 text-xs leading-none text-muted-foreground">
           {months.map((m, i) => (
             <span key={i} className="overflow-visible whitespace-nowrap">
               {m}
             </span>
           ))}
         </div>
-        <div className="grid grid-flow-col grid-cols-[repeat(26,minmax(0,1fr))] grid-rows-7 gap-[3px]">
+        <div className="grid grid-flow-col grid-cols-[repeat(26,minmax(0,1fr))] grid-rows-7 gap-1">
           {columns.flat().map((cell) => (
             <span
               key={cell.key}
               className={cn(
-                'aspect-square rounded-[3px]',
+                'aspect-square rounded-[5px]',
                 cell.future ? 'bg-transparent' : LEVEL_CLASS[cell.level],
               )}
               title={

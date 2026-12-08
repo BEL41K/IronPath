@@ -18,7 +18,7 @@ export function LogPastWorkoutPage() {
   const f = useLogPastWorkout();
   const [pickerOpen, setPickerOpen] = useState(false);
   const catalog = useExerciseCatalog(!pickerOpen);
-  const cell = 'h-11 text-center tabular-nums';
+  const cell = 'h-12 text-center font-display text-lg font-extrabold tabular-nums';
 
   return (
     <div className="space-y-5">
@@ -28,7 +28,7 @@ export function LogPastWorkoutPage() {
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
-        <h1 className="text-2xl font-bold tracking-tight">Прошедшая тренировка</h1>
+        <h1 className="text-3xl font-extrabold">Прошедшая тренировка</h1>
       </div>
 
       <Card className="grid gap-4 px-5 sm:grid-cols-2">
@@ -96,7 +96,7 @@ export function LogPastWorkoutPage() {
       </Card>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Упражнения</h2>
+        <h2 className="text-xl font-extrabold">Упражнения</h2>
         {f.exercises.length === 0 && (
           <EmptyState
             icon={Plus}
@@ -120,7 +120,7 @@ export function LogPastWorkoutPage() {
                 <X />
               </Button>
             </div>
-            <div className="grid grid-cols-[1.75rem_1fr_1fr_2.25rem] gap-2 text-[11px] font-semibold text-muted-foreground uppercase">
+            <div className="grid grid-cols-[1.75rem_1fr_1fr_2.25rem] gap-2 text-xs font-bold text-muted-foreground">
               <span className="text-center">№</span>
               <span className="text-center">Вес, кг</span>
               <span className="text-center">Повторы</span>
@@ -175,7 +175,7 @@ export function LogPastWorkoutPage() {
       </section>
 
       {f.error && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {f.error}
         </p>
       )}

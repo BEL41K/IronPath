@@ -7,7 +7,7 @@ export interface ProgressPoint {
   estimated1RmKg: number;
 }
 
-const AXIS = { stroke: 'var(--muted-foreground)', fontSize: 11, tickLine: false, axisLine: false } as const;
+const AXIS = { stroke: 'var(--muted-foreground)', fontSize: 13, tickLine: false, axisLine: false } as const;
 
 /** Estimated 1RM and top-set weight over time (ФТ-12). */
 export function ProgressLineChart({
@@ -29,7 +29,7 @@ export function ProgressLineChart({
           minTickGap={24}
           {...AXIS}
         />
-        <YAxis width={48} domain={['auto', 'auto']} {...AXIS} />
+        <YAxis width={52} domain={['auto', 'auto']} {...AXIS} />
         <Tooltip
           contentStyle={{
             background: 'var(--popover)',
