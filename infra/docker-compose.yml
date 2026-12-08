@@ -124,6 +124,8 @@ services:
       <<: *common-env
       GATEWAY_PORT: '4000'
       JWT_SECRET: ${JWT_SECRET}
+      # The Compose stand is the dev/demo environment: Apollo Sandbox works here. kind keeps the default (off).
+      GATEWAY_INTROSPECTION: 'true'
     depends_on:
       auth-service: { condition: service_healthy }
       catalog-service: { condition: service_healthy }

@@ -11,6 +11,8 @@ export const gatewayEnvSchema = baseEnvSchema.extend({
   /** How often the gateway re-introspects subgraphs to pick up schema changes. */
   GATEWAY_POLL_INTERVAL_MS: z.coerce.number().int().min(0).default(10_000),
   GATEWAY_MAX_QUERY_DEPTH: z.coerce.number().int().positive().default(8),
+  /** Schema introspection (needed by Apollo Sandbox); off by default when NODE_ENV=production. */
+  GATEWAY_INTROSPECTION: z.stringbool().optional(),
 });
 export type GatewayConfig = z.infer<typeof gatewayEnvSchema>;
 

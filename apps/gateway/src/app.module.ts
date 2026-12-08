@@ -13,7 +13,7 @@ import { type GatewayConfig, subgraphList } from './config';
 type ServerPlugin = NonNullable<NonNullable<ApolloGatewayDriverConfig['server']>['plugins']>[number];
 
 /**
- * Apollo Sandbox on /graphql in every environment (also for the K8s screenshot). The cast bridges
+ * Apollo Sandbox landing page on /graphql; it needs introspection (GATEWAY_INTROSPECTION). The cast bridges
  * @apollo/server's ESM declarations (seen by @nestjs/apollo) and CJS ones (seen by this CJS build):
  * the runtime object is identical.
  */
@@ -34,6 +34,7 @@ export class AppModule {
             context: createContextFactory(config.JWT_SECRET),
             validationRules: [depthLimit(config.GATEWAY_MAX_QUERY_DEPTH)],
             playground: false,
+            introspection: config.GATEWAY_INTROSPECTION ?? config.NODE_ENV !== 'production',
             plugins: [sandboxLandingPage],
           },
           gateway: {
