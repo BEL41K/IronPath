@@ -1,0 +1,74 @@
+# Состояние kind-кластера ironpath, 2026-12-08 07:12 +0300, образы 85ac69d
+
+$ kubectl get nodes -o wide
+NAME                     STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                               CONTAINER-RUNTIME
+ironpath-control-plane   Ready    control-plane   3h52m   v1.37.0   172.20.0.2    <none>        Debian GNU/Linux 13 (trixie)   5.15.167.4-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+ironpath-worker          Ready    <none>          3h52m   v1.37.0   172.20.0.3    <none>        Debian GNU/Linux 13 (trixie)   5.15.167.4-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+$ kubectl -n ironpath get deploy,statefulset
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/auth-service       1/1     1            1           3h47m
+deployment.apps/catalog-service    1/1     1            1           3h47m
+deployment.apps/gateway            2/2     2            2           3h47m
+deployment.apps/stats-service      1/1     1            1           3h47m
+deployment.apps/training-service   2/2     2            2           3h47m
+deployment.apps/web                1/1     1            1           3h47m
+
+NAME                        READY   AGE
+statefulset.apps/mongo      1/1     3h47m
+statefulset.apps/rabbitmq   1/1     3h47m
+
+$ kubectl -n ironpath get pods -o wide
+NAME                                READY   STATUS    RESTARTS   AGE     IP            NODE              NOMINATED NODE   READINESS GATES
+auth-service-7846c69c79-97sgq       1/1     Running   0          55s     10.244.1.86   ironpath-worker   <none>           <none>
+catalog-service-56b7c56f-r2xjv      1/1     Running   0          55s     10.244.1.84   ironpath-worker   <none>           <none>
+gateway-55644fbfd4-fqcxm            1/1     Running   0          49s     10.244.1.89   ironpath-worker   <none>           <none>
+gateway-55644fbfd4-rr88r            1/1     Running   0          55s     10.244.1.83   ironpath-worker   <none>           <none>
+mongo-0                             1/1     Running   0          38m     10.244.1.82   ironpath-worker   <none>           <none>
+rabbitmq-0                          1/1     Running   0          3h47m   10.244.1.14   ironpath-worker   <none>           <none>
+stats-service-798799d75f-58bk9      1/1     Running   0          55s     10.244.1.87   ironpath-worker   <none>           <none>
+training-service-7b8b9f6567-6cm8d   1/1     Running   0          49s     10.244.1.90   ironpath-worker   <none>           <none>
+training-service-7b8b9f6567-bkgdx   1/1     Running   0          55s     10.244.1.85   ironpath-worker   <none>           <none>
+web-7c8fd959c4-2btkf                1/1     Running   0          55s     10.244.1.88   ironpath-worker   <none>           <none>
+
+$ kubectl -n ironpath get svc,ingress
+NAME                       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)              AGE
+service/auth-service       ClusterIP   10.96.224.112   <none>        4001/TCP             3h47m
+service/catalog-service    ClusterIP   10.96.225.152   <none>        4002/TCP             3h47m
+service/gateway            ClusterIP   10.96.164.70    <none>        4000/TCP             3h47m
+service/mongo              ClusterIP   None            <none>        27017/TCP            3h47m
+service/rabbitmq           ClusterIP   None            <none>        5672/TCP,15672/TCP   3h47m
+service/rabbitmq-ui        NodePort    10.96.219.254   <none>        15672:31672/TCP      3h47m
+service/stats-service      ClusterIP   10.96.31.30     <none>        4004/TCP             3h47m
+service/training-service   ClusterIP   10.96.121.105   <none>        4003/TCP             3h47m
+service/web                NodePort    10.96.229.160   <none>        80:30080/TCP         3h47m
+
+$ kubectl -n ironpath get hpa
+NAME      REFERENCE            TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+gateway   Deployment/gateway   cpu: 11%/70%   2         5         2          3h47m
+
+$ kubectl -n ironpath top pods
+NAME                                CPU(cores)   MEMORY(bytes)   
+auth-service-7846c69c79-97sgq       7m           82Mi            
+catalog-service-56b7c56f-r2xjv      6m           80Mi            
+gateway-55644fbfd4-fqcxm            8m           74Mi            
+gateway-55644fbfd4-rr88r            3m           102Mi           
+mongo-0                             115m         96Mi            
+rabbitmq-0                          126m         53Mi            
+stats-service-798799d75f-58bk9      7m           72Mi            
+training-service-7b8b9f6567-bkgdx   8m           71Mi            
+web-7c8fd959c4-2btkf                1m           6Mi             
+
+$ kubectl -n ironpath get deploy -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,CPU_REQ:.spec.template.spec.containers[0].resources.requests.cpu,CPU_LIM:.spec.template.spec.containers[0].resources.limits.cpu,MEM_REQ:.spec.template.spec.containers[0].resources.requests.memory,MEM_LIM:.spec.template.spec.containers[0].resources.limits.memory
+NAME               IMAGE                               CPU_REQ   CPU_LIM   MEM_REQ   MEM_LIM
+auth-service       ironpath/auth-service:85ac69d       100m      1         128Mi     384Mi
+catalog-service    ironpath/catalog-service:85ac69d    100m      1         128Mi     384Mi
+gateway            ironpath/gateway:85ac69d            200m      1         128Mi     384Mi
+stats-service      ironpath/stats-service:85ac69d      100m      1         128Mi     384Mi
+training-service   ironpath/training-service:85ac69d   100m      1         128Mi     384Mi
+web                ironpath/web:85ac69d                100m      1         32Mi      128Mi
+
+$ kubectl -n ironpath get statefulset -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,CPU_REQ:.spec.template.spec.containers[0].resources.requests.cpu,CPU_LIM:.spec.template.spec.containers[0].resources.limits.cpu,MEM_REQ:.spec.template.spec.containers[0].resources.requests.memory,MEM_LIM:.spec.template.spec.containers[0].resources.limits.memory
+NAME       IMAGE                      CPU_REQ   CPU_LIM   MEM_REQ   MEM_LIM
+mongo      mongo:7.0                  100m      2         256Mi     1Gi
+rabbitmq   rabbitmq:3.13-management   100m      1         256Mi     768Mi

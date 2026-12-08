@@ -144,7 +144,7 @@ check(
   plan.data?.createPlan.exercises.map((e) => e.exercise.name).join(', '),
 );
 const dupPlan = await gql(
-  `mutation($id: ID!) { duplicatePlan(id: $id) { name } }`,
+  `mutation($id: ID!) { duplicatePlan(id: $id) { id name } }`,
   { id: planId },
   { token: tokenA },
 );
@@ -332,6 +332,83 @@ check(
     stats.data.personalRecords.length > 0,
   `${JSON.stringify(stats.data?.statsOverview)}, records=${stats.data?.personalRecords.length}`,
 );
+
+// --- deletions and cancellations (ФТ-04, ФТ-05, ФТ-06, ФТ-07, ФТ-09, ФТ-10)
+const page = await gql(`{ mySessions(limit: 1, offset: 1) { total items { id } } }`, {}, { token: tokenA });
+check(
+  'mySessions pagination (limit 1, offset 1)',
+  page.data?.mySessions.total === 2 && page.data.mySessions.items.length === 1,
+  JSON.stringify(page.data?.mySessions),
+);
+const empty = await gql(
+  `mutation { startSession(input: { name: "Свободная" }) { id exercises { order } } }`,
+  {},
+  { token: tokenA },
+);
+const emptyId = empty.data?.startSession.id;
+check('startSession without a plan → no exercises', empty.data?.startSession.exercises.length === 0);
+const added = await gql(
+  `mutation($s: ID!, $e: ID!) { addSessionExercise(sessionId: $s, exerciseId: $e) { exercises { exercise { name } } } }`,
+  { s: emptyId, e: bench },
+  { token: tokenA },
+);
+check(
+  'addSessionExercise',
+  added.data?.addSessionExercise.exercises[0]?.exercise.name === 'Жим штанги лёжа',
+  added.data?.addSessionExercise.exercises[0]?.exercise.name,
+);
+const discarded = await gql(
+  `mutation($id: ID!) { discardSession(id: $id) }`,
+  { id: emptyId },
+  { token: tokenA },
+);
+const activeAfter = await gql(`{ activeSession { id } }`, {}, { token: tokenA });
+check(
+  'discardSession → no active session',
+  discarded.data?.discardSession === true && activeAfter.data?.activeSession === null,
+);
+const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(
+  new Date(Date.now() + 86_400_000),
+);
+const sched2 = await gql(
+  `mutation($p: ID!, $d: Date!) { schedulePlan(planId: $p, date: $d) { id } }`,
+  { p: planId, d: tomorrow },
+  { token: tokenA },
+);
+const unsched = await gql(
+  `mutation($id: ID!) { unschedule(id: $id) }`,
+  { id: sched2.data?.schedulePlan.id },
+  { token: tokenA },
+);
+const schedLeft = await gql(
+  `query($f: Date!, $t: Date!) { mySchedule(from: $f, to: $t) { id } }`,
+  { f: tomorrow, t: tomorrow },
+  { token: tokenA },
+);
+check(
+  'unschedule removes the entry',
+  unsched.data?.unschedule === true && schedLeft.data?.mySchedule.length === 0,
+);
+const dupId = dupPlan.data?.duplicatePlan.id;
+const delPlan = await gql(`mutation($id: ID!) { deletePlan(id: $id) }`, { id: dupId }, { token: tokenA });
+const plansLeft = await gql(`{ myPlans { id } }`, {}, { token: tokenA });
+check(
+  'deletePlan hides the plan from myPlans',
+  delPlan.data?.deletePlan === true && !plansLeft.data?.myPlans.some((p) => p.id === dupId),
+  `${plansLeft.data?.myPlans.length} plans left`,
+);
+const foreignDelEx = await gql(
+  `mutation($id: ID!) { deleteCustomExercise(id: $id) }`,
+  { id: customId },
+  { token: tokenB },
+);
+check('B cannot delete custom exercise of A', foreignDelEx.data?.deleteCustomExercise !== true);
+const delEx = await gql(
+  `mutation($id: ID!) { deleteCustomExercise(id: $id) }`,
+  { id: customId },
+  { token: tokenA },
+);
+check('deleteCustomExercise', delEx.data?.deleteCustomExercise === true);
 
 // --- НФТ-03 security at the edge
 const forged = await gql(`{ myPlans { id } }`, {}, { headers: { 'x-user-id': regA.data.register.user.id } });
