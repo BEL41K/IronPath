@@ -1,0 +1,100 @@
+@startuml component-training
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam ArrowColor #444444
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #888888
+}
+skinparam component {
+  BackgroundColor #E8F0FB
+  BorderColor #3C6EB4
+}
+skinparam database {
+  BackgroundColor #EAF6EA
+  BorderColor #3C8C3C
+}
+skinparam queue {
+  BackgroundColor #FFF4E0
+  BorderColor #C08020
+}
+
+title training-service — диаграмма компонентов (MVC + Repository + Outbox)
+
+component "gateway\n(Apollo Gateway, :4000)" as gw
+
+package "training-service (NestJS, :4003)" {
+  () "GraphQL API\n/graphql" as api
+
+  package "Controller: GraphQL-резолверы" {
+    component "PlansResolver\nPlanExerciseResolver" as plansR
+    component "ScheduleResolver" as schedR
+    component "SessionsResolver\nSessionExerciseResolver" as sessR
+  }
+
+  package "Model: бизнес-логика" {
+    component "PlansService" as plansS
+    component "ScheduleService" as schedS
+    component "SessionsService" as sessS
+    component "domain/session.ts\n(чистые функции агрегата)" as sessD
+  }
+
+  package "Model: доступ к данным (Repository поверх Mongoose)" {
+    component "PlansRepository" as plansRepo
+    component "ScheduleRepository" as schedRepo
+    component "SessionsRepository\n(оптимистичная блокировка\nпо полю version)" as sessRepo
+    component "OutboxRepository\n(захват записи арендой 30 с)" as outRepo
+  }
+
+  package "Outbox и интеграция" {
+    component "OutboxRelay\n(каждые 2 с и по kick,\nэкспоненциальный backoff)" as relay
+    component "CatalogClient\n(LRU-кэш 1000 записей / 5 мин)" as cc
+    component "EventPublisher\n(amqp-connection-manager,\npublisher confirms)" as pub
+  }
+}
+
+database "MongoDB: ironpath_training" as mongo {
+  collections "plans" as c_plans
+  collections "schedule" as c_schedule
+  collections "sessions\n(+ встроенный outbox)" as c_sessions
+  collections "outbox_tombstones" as c_tomb
+}
+component "catalog-service\n(:4002/graphql)" as catalog
+queue "RabbitMQ: exchange\nironpath.events (topic)" as rabbit
+
+gw --> api : GraphQL-подзапросы,\nx-user-id, x-user-email
+api --> plansR
+api --> schedR
+api --> sessR
+
+plansR --> plansS
+schedR --> schedS
+sessR --> sessS
+sessS -right-> sessD
+sessS -left-> schedS
+schedS -left-> plansS
+
+plansS --> plansRepo
+schedS --> schedRepo
+sessS --> sessRepo : save(сессия + outbox)
+sessS --> outRepo : tombstone при удалении
+sessS ..> relay : kick()
+
+relay --> outRepo : findDue / claim /\nmarkPublished / markFailed
+relay --> cc : getExercises(ids)
+relay --> pub : publish(event)
+
+plansRepo --> c_plans
+schedRepo --> c_schedule
+sessRepo --> c_sessions
+outRepo --> c_sessions
+outRepo --> c_tomb
+
+cc --> catalog : _entities,\nHTTP, таймаут 5 с
+pub --> rabbit : training.workout.completed\ntraining.workout.deleted
+
+@enduml

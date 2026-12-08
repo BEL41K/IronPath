@@ -1,0 +1,85 @@
+@startuml component-gateway
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam ArrowColor #444444
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #888888
+}
+skinparam component {
+  BackgroundColor #E8F0FB
+  BorderColor #3C6EB4
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B0A040
+}
+
+title gateway — диаграмма компонентов (Apollo Gateway, Federation v2)
+
+component "web (nginx)\nproxy_pass /graphql" as nginx
+component "kubelet\n(startup/readiness/liveness-пробы)" as kubelet
+
+package "gateway (NestJS, :4000)" {
+  () "POST /graphql" as gql
+  () "GET /health\nGET /health/live" as health
+
+  component "GraphQLModule\n(ApolloGatewayDriver,\nApollo Server 5)" as server
+  component "createContextFactory\n(jwt-context.ts)" as jwt
+  component "depthLimit(8)\n(graphql-depth-limit)" as depth
+  component "Apollo Sandbox\n(landing page)" as sandbox
+  component "ApolloGateway\n(планировщик и исполнитель\nплана запроса)" as planner
+  component "RetryingIntrospectAndCompose\n(повторы ≈ 60 с, затем выход)" as compose
+  component "IntrospectAndCompose\n(опрос подграфов каждые 10 с)" as iac
+  component "GatewayState\n(composed: boolean)" as state
+  component "HealthModule" as hm
+  component "AuthenticatedDataSource\n(RemoteGraphQLDataSource,\nтаймаут 10 с)" as ds
+}
+
+package "Подграфы (ClusterIP, наружу не опубликованы)" {
+  component "auth-service\n:4001" as auth
+  component "catalog-service\n:4002" as catalog
+  component "training-service\n:4003" as training
+  component "stats-service\n:4004" as stats
+}
+
+nginx --> gql : HTTP, Authorization: Bearer JWT
+gql --> server
+server --> jwt : контекст запроса
+server --> depth : правило валидации
+server ..> sandbox : GET /graphql
+server --> planner : выполнить операцию
+planner --> compose : supergraph SDL
+compose --> iac : initialize()
+compose --> state : composed = true
+planner --> ds : подзапрос к подграфу
+iac ..> ds : интроспекция\n(_service { sdl })
+
+kubelet --> health
+health --> hm
+hm --> state : готовность
+
+ds --> auth
+ds --> catalog
+ds --> training
+ds --> stats
+
+note bottom of jwt
+  нет заголовка → user = null (аноним);
+  Bearer + jwt.verify(HS256, JWT_SECRET)
+  → user = { id: sub, email };
+  невалидный или истёкший токен →
+  UNAUTHENTICATED, HTTP 401
+end note
+
+note right of ds
+  willSendRequest():
+  удаляет входящие x-user-id, x-user-email;
+  если user есть — ставит их из токена
+end note
+
+@enduml

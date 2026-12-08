@@ -1,0 +1,233 @@
+@startuml data-model-mongo
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam shadowing false
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ArrowColor #444444
+skinparam class {
+  BorderColor #3C6EB4
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E8F0FB
+  BackgroundColor<<embedded>> #FAFAFA
+  HeaderBackgroundColor<<embedded>> #EEEEEE
+  BorderColor<<embedded>> #888888
+}
+skinparam package {
+  BorderColor #888888
+  FontStyle bold
+}
+hide circle
+hide methods
+
+title Физическая документная модель MongoDB (database-per-service): коллекции, встроенные документы, индексы
+
+legend top left
+  <<collection>> — коллекция;  <<embedded>> — встроенный поддокумент;
+  ◆— встраивание (embedded);  - - > ссылка по id (без внешних ключей);
+  индексы: U — уникальный, P — частичный, S — разреженный, TTL — с истечением срока
+endlegend
+
+package "ironpath_auth" #F7FBFF {
+  class "users" as users <<collection>> {
+    _id : ObjectId
+    email : string
+    passwordHash : string
+    displayName : string
+    heightCm? : number
+    weightKg? : number
+    goal? : FitnessGoal
+    createdAt, updatedAt : Date
+    .. индексы ..
+    U { email: 1 } (lowercase)
+  }
+}
+
+package "ironpath_catalog" #F7FFF7 {
+  class "exercises" as exercises <<collection>> {
+    _id : ObjectId
+    slug? : string (системные)
+    name : string
+    muscleGroup : MuscleGroup
+    secondaryMuscles : MuscleGroup[]
+    equipment : Equipment
+    type : ExerciseType
+    instructions? : string
+    ownerId : string | null
+    createdAt, updatedAt : Date
+    .. индексы ..
+    U+P { slug: 1 }
+    { name: 1 }
+    { muscleGroup: 1 }
+    { ownerId: 1 }
+  }
+}
+
+package "ironpath_training" #FFFBF2 {
+  class "plans" as plans <<collection>> {
+    _id : ObjectId
+    userId : string
+    name : string
+    description, color : string | null
+    exercises : PlanExercise[]
+    deletedAt : Date | null
+    createdAt, updatedAt : Date
+    .. индексы ..
+    { userId: 1, deletedAt: 1, updatedAt: -1 }
+  }
+  class "PlanExercise" as PlanExercise <<embedded>> {
+    exerciseId : string
+    order : number
+    targetSets, targetReps : number
+    targetWeightKg : number | null
+    restSeconds : number
+    notes : string | null
+  }
+  class "schedule" as schedule <<collection>> {
+    _id : ObjectId
+    userId : string
+    planId : string
+    date : string "YYYY-MM-DD"
+    sessionId : string | null
+    completedAt : Date | null
+    createdAt, updatedAt : Date
+    .. индексы ..
+    { userId: 1, date: 1 }
+    S { sessionId: 1 }
+  }
+  class "sessions" as sessions <<collection>> {
+    _id : ObjectId
+    userId : string
+    name : string
+    planId, scheduledWorkoutId : string | null
+    status : IN_PROGRESS | COMPLETED
+    startedAt : Date
+    finishedAt : Date | null
+    durationSec : number | null
+    notes : string | null
+    exercises : SessionExercise[]
+    version : number (оптимистичная блокировка)
+    outbox : Outbox | null
+    createdAt, updatedAt : Date
+    .. индексы ..
+    U+P { userId: 1 } — status: IN_PROGRESS
+    { userId: 1, startedAt: -1 }
+    { "outbox.published": 1 }
+    { userId: 1, status: 1,
+      "exercises.exerciseId": 1, startedAt: -1 }
+  }
+  class "SessionExercise" as SessionExercise <<embedded>> {
+    exerciseId : string
+    order : number
+    restSeconds : number
+    sets : WorkoutSet[]
+  }
+  class "WorkoutSet" as WorkoutSet <<embedded>> {
+    _id : ObjectId
+    reps : number
+    weightKg : number
+    completed : boolean
+    rpe : number | null
+  }
+  class "Outbox" as Outbox <<embedded>> {
+    eventId : string, UUID
+    type : training.workout.*
+    published : boolean
+    attempts : number
+    nextAttemptAt : Date
+    publishedAt : Date | null
+    lastError : string | null
+  }
+  class "outbox_tombstones" as tombstones <<collection>> {
+    _id : ObjectId
+    sessionId : string
+    userId : string
+    outbox : Outbox
+    createdAt, updatedAt : Date
+    .. индексы ..
+    { "outbox.published": 1 }
+    TTL+P { "outbox.publishedAt": 1 } 7 сут
+  }
+}
+
+package "ironpath_stats" #FDF7FF {
+  class "workout_facts" as facts <<collection>> {
+    _id : ObjectId
+    sessionId : string
+    userId : string
+    performedAt : Date
+    durationSec : number
+    exercises : FactExercise[]
+    totalVolumeKg : number
+    totalSets : number
+    .. индексы ..
+    U { sessionId: 1 }
+    { userId: 1, performedAt: -1 }
+    { userId: 1, "exercises.exerciseId": 1,
+      performedAt: -1 }
+  }
+  class "FactExercise" as FactExercise <<embedded>> {
+    exerciseId : string
+    exerciseName : string
+    muscleGroup : MuscleGroup
+    type : ExerciseType
+    sets : { reps, weightKg }[]
+  }
+  class "personal_records" as records <<collection>> {
+    _id : ObjectId
+    userId, exerciseId : string
+    type : RecordType
+    value : number
+    reps : number | null
+    sessionId : string
+    achievedAt : Date
+    .. индексы ..
+    U { userId: 1, exerciseId: 1, type: 1 }
+  }
+  class "record_events" as recordEvents <<collection>> {
+    _id : ObjectId
+    userId, exerciseId : string
+    type : RecordType
+    value : number
+    reps : number | null
+    sessionId : string
+    achievedAt : Date
+    .. индексы ..
+    U { userId: 1, sessionId: 1,
+        exerciseId: 1, type: 1 }
+  }
+  class "processed_events" as processed <<collection>> {
+    _id : ObjectId
+    eventId : string
+    type : string
+    processedAt : Date
+    .. индексы ..
+    U { eventId: 1 }
+    TTL { processedAt: 1 } 30 сут
+  }
+  class "deleted_sessions" as deleted <<collection>> {
+    _id : ObjectId
+    sessionId : string
+    deletedAt : Date
+    .. индексы ..
+    U { sessionId: 1 }
+    TTL { deletedAt: 1 } 30 сут
+  }
+}
+
+plans *-- "0..30" PlanExercise
+sessions *-- "0..*" SessionExercise
+SessionExercise *-- "0..*" WorkoutSet
+sessions *-- "0..1" Outbox
+tombstones *-- "1" Outbox
+facts *-- "0..*" FactExercise
+
+schedule ..> plans : planId
+schedule ..> sessions : sessionId
+sessions ..> plans : planId
+facts ..> sessions : sessionId\n(из события)
+
+users -[hidden]down-> facts
+exercises -[hidden]down-> records
+
+@enduml

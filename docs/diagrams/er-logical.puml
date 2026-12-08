@@ -1,0 +1,161 @@
+@startuml er-logical
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam shadowing false
+skinparam nodesep 50
+skinparam ranksep 60
+skinparam ArrowColor #444444
+skinparam class {
+  BorderColor #3C6EB4
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #E8F0FB
+}
+skinparam package {
+  BorderColor #888888
+  FontStyle bold
+}
+hide circle
+hide methods
+hide stereotypes
+
+title Логическая ER-модель IronPath (нотация IE, «вороньи лапки»)
+
+package "Identity (auth-service)" #F7FBFF {
+  entity "Пользователь\nUser" as User {
+    * id : ID <<PK>>
+    --
+    * email : строка (уникальный)
+    * passwordHash : строка
+    * displayName : строка
+    heightCm : целое
+    weightKg : число
+    goal : FitnessGoal
+    * createdAt : дата-время
+  }
+}
+
+package "Catalog (catalog-service)" #F7FFF7 {
+  entity "Упражнение\nExercise" as Exercise {
+    * id : ID <<PK>>
+    --
+    ownerId : ID <<FK → User>> (пусто у системных)
+    * name : строка
+    * muscleGroup : MuscleGroup
+    * secondaryMuscles : MuscleGroup[]
+    * equipment : Equipment
+    * type : ExerciseType
+    instructions : текст
+  }
+}
+
+package "Training (training-service)" #FFFBF2 {
+  entity "План тренировки\nWorkoutPlan" as Plan {
+    * id : ID <<PK>>
+    --
+    * userId : ID <<FK → User>>
+    * name : строка
+    description : текст
+    color : строка
+    deletedAt : дата-время
+  }
+  entity "Упражнение плана\nPlanExercise" as PlanExercise {
+    * planId : ID <<PK, FK → WorkoutPlan>>
+    * order : целое <<PK>>
+    --
+    * exerciseId : ID <<FK → Exercise>>
+    * targetSets : целое
+    * targetReps : целое
+    targetWeightKg : число
+    * restSeconds : целое
+    notes : текст
+  }
+  entity "Запись расписания\nScheduledWorkout" as Scheduled {
+    * id : ID <<PK>>
+    --
+    * userId : ID <<FK → User>>
+    * planId : ID <<FK → WorkoutPlan>>
+    * date : дата
+    sessionId : ID <<FK → WorkoutSession>>
+    completedAt : дата-время
+  }
+  entity "Тренировка\nWorkoutSession" as Session {
+    * id : ID <<PK>>
+    --
+    * userId : ID <<FK → User>>
+    planId : ID <<FK → WorkoutPlan>>
+    * name : строка
+    * status : IN_PROGRESS | COMPLETED
+    * startedAt : дата-время
+    finishedAt : дата-время
+    durationSec : целое
+    notes : текст
+  }
+  entity "Упражнение тренировки\nSessionExercise" as SessionExercise {
+    * sessionId : ID <<PK, FK → WorkoutSession>>
+    * exerciseId : ID <<PK, FK → Exercise>>
+    --
+    * order : целое
+    * restSeconds : целое
+  }
+  entity "Подход\nWorkoutSet" as WorkoutSet {
+    * id : ID <<PK>>
+    --
+    * sessionId, exerciseId <<FK → SessionExercise>>
+    * reps : целое
+    * weightKg : число
+    * completed : логический
+    rpe : число
+  }
+}
+
+package "Analytics (stats-service, read-модель)" #FDF7FF {
+  entity "Факт тренировки\nWorkoutFact" as Fact {
+    * sessionId : ID <<PK, FK → WorkoutSession>>
+    --
+    * userId : ID <<FK → User>>
+    * performedAt : дата-время
+    * durationSec : целое
+    * totalVolumeKg : число
+    * totalSets : целое
+  }
+  entity "Личный рекорд\nPersonalRecord" as Record {
+    * userId : ID <<PK, FK → User>>
+    * exerciseId : ID <<PK, FK → Exercise>>
+    * type : RecordType <<PK>>
+    --
+    * value : число
+    reps : целое
+    * sessionId : ID <<FK → WorkoutSession>>
+    * achievedAt : дата-время
+  }
+  entity "Достижение рекорда\nRecordEvent" as RecordEvent {
+    * userId, sessionId,\n  exerciseId, type <<PK>>
+    --
+    * value : число
+    reps : целое
+    * achievedAt : дата-время
+  }
+}
+
+User |o--o{ Exercise : создаёт свои
+User ||--o{ Plan : владеет
+User ||--o{ Scheduled : планирует
+User ||--o{ Session : выполняет
+User ||--o{ Record : имеет
+
+Plan ||--o{ PlanExercise : состоит из
+Exercise ||--o{ PlanExercise : входит в
+Plan ||--o{ Scheduled : назначен на дату
+Plan |o--o{ Session : шаблон
+Scheduled |o--o| Session : выполнена как
+
+Session ||--o{ SessionExercise : содержит
+Exercise ||--o{ SessionExercise : выполняется в
+SessionExercise ||--o{ WorkoutSet : включает
+
+Session ||--o| Fact : проекция
+Exercise ||--o{ Record : рекорд по
+Session ||--o{ RecordEvent : установлены в
+Record ||..o{ RecordEvent : история
+
+@enduml

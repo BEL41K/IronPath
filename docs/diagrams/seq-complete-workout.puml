@@ -1,0 +1,90 @@
+@startuml seq-complete-workout
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam shadowing false
+hide footbox
+skinparam responseMessageBelowArrow true
+skinparam sequenceMessageAlign left
+skinparam maxMessageSize 260
+skinparam sequence {
+  ParticipantBackgroundColor #E8F0FB
+  ParticipantBorderColor #3C6EB4
+  LifeLineBorderColor #888888
+  GroupBackgroundColor #F2F2F2
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B0A040
+}
+autonumber "<b>0."
+
+title Завершение тренировки: outbox → RabbitMQ → проекция статистики → новые рекорды
+
+participant "SPA" as spa
+participant "gateway" as gw
+participant "training:\nSessionsService" as sess
+participant "training:\nOutboxRelay" as relay
+database "ironpath_\ntraining" as tdb
+participant "catalog-\nservice" as catalog
+queue "RabbitMQ" as mq
+participant "stats-service:\nConsumer +\nProjection" as stats
+database "ironpath_\nstats" as sdb
+
+== 1. Синхронная часть: мутация completeSession ==
+spa -> gw : completeSession(id),\nBearer JWT
+gw -> sess : x-user-id
+sess -> tdb : findOne({ _id, userId })
+tdb --> sess : сессия IN_PROGRESS
+sess -> sess : complete(): COMPLETED,\nfinishedAt, durationSec
+sess -> tdb : одна атомарная запись\n(проверка version):\nstatus + outbox { eventId,\npublished: false }
+sess ->> relay : kick()
+sess --> gw : WorkoutSession
+gw --> spa : 200
+spa -> spa : сводка тренировки,\n«Считаем рекорды…»
+
+== 2. Асинхронно: outbox-relay (по kick или раз в 2 с) ==
+relay -> tdb : findDue + claim\n(аренда 30 с)
+tdb --> relay : запись outbox
+relay -> catalog : _entities (при промахе\nLRU-кэша, таймаут 5 с)
+catalog --> relay : name, muscleGroup, type
+relay -> relay : WorkoutCompletedV1\n(выполненные подходы),\nпроверка zod
+alt публикация успешна
+  relay -> mq : ironpath.events,\ntraining.workout.completed,\npersistent
+  mq --> relay : publisher confirm
+  relay -> tdb : outbox.published = true
+else catalog или брокер недоступен
+  relay -> tdb : attempts + 1, повтор через\n1 с · 2^(n−1), не более 5 мин
+end
+
+== 3. Потребитель stats-service: очередь stats.workout-events, manual ack, prefetch 10 ==
+alt stats-service работает
+  mq -> stats : событие (binding\ntraining.workout.*)
+  stats -> stats : JSON + zod
+  alt сообщение невалидно
+    stats -> mq : nack(requeue=false)\n→ ironpath.dlx → stats.dlq
+  else eventId уже в processed_events
+    stats -> mq : ack (повтор не меняет\nстатистику)
+  else новое событие
+    stats -> sdb : upsert workout_facts\nпо sessionId
+    stats -> stats : detectNewRecords\n(строго больше текущего)
+    stats -> sdb : CAS personal_records,\nupsert record_events,\nprocessed_events
+    stats -> mq : ack
+  else ошибка БД
+    stats -> mq : пауза 1 с,\nnack(requeue=true)
+  end
+  loop до 3 раз через 1 с, пока newRecords пуст
+    spa -> gw : session(id) { newRecords }\n(см. seq-federated-query)
+    gw --> spa : newRecords
+  end
+  spa -> spa : новые рекорды\nв сводке
+else stats-service недоступен
+  mq -> mq : события копятся\nв durable-очереди
+  spa -> gw : session(id) { newRecords }
+  gw --> spa : поле недоступно
+  spa -> spa : сводка без рекордов
+  ... stats-service восстановлен ...
+  mq -> stats : накопленные события
+  stats -> sdb : та же обработка, статистика\nдогоняет без потерь (НФТ-04)
+end
+
+@enduml

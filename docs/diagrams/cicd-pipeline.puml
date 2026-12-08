@@ -1,0 +1,99 @@
+@startuml cicd-pipeline
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam activity {
+  BackgroundColor #E8F0FB
+  BorderColor #3C6EB4
+  DiamondBackgroundColor #FFF4E0
+  DiamondBorderColor #C08020
+}
+skinparam partition {
+  BorderColor #888888
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B0A040
+}
+
+title CI/CD-пайплайн Jenkins (Jenkinsfile, джоба ironpath): диаграмма деятельности
+
+start
+:Триггер: pollSCM «H/2 * * * *» (ветка main)\nили ручной запуск с параметром RUN_LOAD_TEST;
+note right
+  options: disableConcurrentBuilds,
+  timeout 30 мин, timestamps, ansiColor,
+  хранить 20 сборок
+end note
+
+partition "Checkout" {
+  :checkout scm;
+  :TAG = git rev-parse --short=7 HEAD\n(описание сборки «tag <sha>»);
+}
+partition "Install" {
+  :npm ci ~--no-audit ~--no-fund;
+}
+partition "Lint" {
+  :npm run lint (ESLint);
+  :npm run format:check (Prettier);
+}
+partition "Unit tests" {
+  :npm run build -w packages/shared;
+  :npm test (Jest, jest-junit);
+  :post always: junit docs/testing/junit/*-service.xml;
+}
+partition "Integration tests" {
+  :npm run build (auth, training, stats);
+  :npm run test:integration
+  (node:test + supertest, MongoDB in-memory);
+  :post always: junit docs/testing/junit/integration.xml;
+}
+partition "Build images" {
+  :PARALLEL=1 scripts/build-images.sh;
+  fork
+    :gateway;
+  fork again
+    :auth-service;
+  fork again
+    :catalog-service;
+  fork again
+    :training-service;
+  fork again
+    :stats-service;
+  fork again
+    :web (Vite → nginx);
+  end fork
+  note right
+    ironpath/<app>:<TAG>,
+    до 3 попыток на образ
+  end note
+}
+partition "Load into kind" {
+  :SKIP_INFRA_IMAGES=1 scripts/k8s-load-images.sh\n(docker save --platform → kind load image-archive);
+}
+partition "Deploy" {
+  :scripts/k8s-deploy.sh: оверлей .release (images: newTag = TAG)\nkubectl apply -k;
+  :kubectl rollout status: StatefulSet mongo, rabbitmq (300 с),\n6 Deployment (180 с);
+  :kubectl -n ironpath get deployments -o wide;
+}
+partition "Smoke" {
+  :scripts/smoke.sh kind http://ironpath-control-plane:30080\n(register → … → completeSession → statsOverview, newRecords);
+}
+if (params.RUN_LOAD_TEST?) then (да)
+  partition "Load test" {
+    :scripts/load-test.sh kind $APP_URL\n(k6, 50 VU, 60 с);
+  }
+else (нет)
+  :стадия пропущена (when);
+endif
+
+:post always: archiveArtifacts docs/testing/**;
+note right
+  выполняется и при ошибке любой стадии:
+  упавшая стадия прерывает пайплайн,
+  сборка получает статус FAILURE
+end note
+stop
+
+@enduml

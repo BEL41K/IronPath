@@ -1,0 +1,71 @@
+@startuml seq-federated-query
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam shadowing false
+hide footbox
+skinparam responseMessageBelowArrow true
+skinparam sequenceMessageAlign left
+skinparam sequence {
+  ParticipantBackgroundColor #E8F0FB
+  ParticipantBorderColor #3C6EB4
+  LifeLineBorderColor #888888
+  GroupBackgroundColor #F2F2F2
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B0A040
+}
+autonumber "<b>0."
+
+title Федеративный запрос session { exercises { exercise { name } } newRecords }
+
+participant "SPA" as spa
+participant "gateway\n(ApolloGateway)" as gw
+participant "training-service\n(SessionsResolver)" as training
+database "ironpath_training\nsessions" as tdb
+participant "catalog-service\n(ExercisesResolver,\nDataLoader)" as catalog
+database "ironpath_catalog\nexercises" as cdb
+participant "stats-service\n(WorkoutSession-\nStatsResolver)" as stats
+database "ironpath_stats\nrecord_events" as sdb
+
+spa -> gw : POST /graphql, Bearer JWT\nsession(id) {\n  name\n  exercises { sets {…}\n    exercise { name } }\n  newRecords { type value\n    exercise { name } } }
+gw -> gw : JWT → context.user;\ndepthLimit ≤ 8;\nплан запроса\nпо supergraph
+note right of gw
+  QueryPlan: Sequence {
+   Fetch(training),
+   Parallel {
+    Flatten(exercises.exercise → catalog),
+    Flatten(session → stats) },
+   Flatten(newRecords.exercise → catalog) }
+end note
+
+group Fetch(training): владелец сущности WorkoutSession
+  gw -> training : session(id) { id name\n exercises { sets {…}\n  exercise { __typename id } } }\nx-user-id
+  training -> tdb : findOne({ _id, userId })
+  tdb --> training : документ сессии\n(подходы встроены)
+  training --> gw : сессия +\nссылки Exercise { id }
+end
+
+par Flatten → catalog-service
+  gw -> catalog : _entities([{ __typename:\n"Exercise", id }, …]) { name }
+  catalog -> cdb : DataLoader: один\nfind({ _id: { $in: ids } })
+  cdb --> catalog : упражнения
+  catalog --> gw : [{ name }, …]
+else Flatten → stats-service
+  gw -> stats : _entities([{ __typename:\n"WorkoutSession", id }])\n{ newRecords { type value\n  exercise { __typename id } } }
+  stats -> sdb : find({ userId,\nsessionId })
+  sdb --> stats : рекорды\nтренировки
+  stats --> gw : newRecords +\nссылки Exercise { id }
+end
+
+group Flatten(newRecords.exercise) → catalog-service
+  gw -> catalog : _entities([{ __typename:\n"Exercise", id }, …]) { name }
+  catalog -> cdb : find({ _id: { $in: ids } })
+  cdb --> catalog : упражнения
+  catalog --> gw : [{ name }, …]
+end
+
+gw -> gw : слияние результатов\nв один ответ
+gw --> spa : 200 { data.session }
+
+@enduml

@@ -1,0 +1,22 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+HIDE_STEREOTYPE()
+
+title IronPath — диаграмма контекста системы (C4, уровень 1)
+
+Person(athlete, "Атлет", "Пользователь сервиса: планирует силовые тренировки, ведёт их с телефона в зале, отслеживает прогресс")
+Person(dev, "Разработчик", "Автор проекта: пишет код, публикует изменения в репозиторий")
+
+System(ironpath, "IronPath", "Онлайн-сервис планирования и отслеживания силовых тренировок: планы, расписание, активная тренировка, история, рекорды и статистика")
+System_Ext(jenkins, "Jenkins CI/CD", "Локальный стенд: линтинг, unit-тесты, сборка Docker-образов, деплой в kind, smoke-тест")
+System_Ext(github, "GitHub", "Git-репозиторий: исходный код, манифесты Kubernetes, Jenkinsfile (ветка main)")
+
+Rel_D(athlete, ironpath, "Регистрируется, ведёт тренировки, смотрит прогресс", "браузер, HTTP, GraphQL")
+Rel_D(dev, github, "Публикует изменения", "git push")
+Rel_R(jenkins, github, "Опрашивает main раз в 2 мин", "git, pollSCM")
+Rel_L(jenkins, ironpath, "Собирает образы, разворачивает версию", "Docker, kubectl")
+
+@enduml

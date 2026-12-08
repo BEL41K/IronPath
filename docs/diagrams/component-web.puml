@@ -1,0 +1,81 @@
+@startuml component-web
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam nodesep 12
+skinparam ranksep 45
+skinparam ArrowColor #444444
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #888888
+}
+skinparam component {
+  BackgroundColor #E8F0FB
+  BorderColor #3C6EB4
+}
+left to right direction
+
+title Веб-клиент (React SPA) — диаграмма компонентов: страницы → хуки → Apollo Client → gateway
+
+package "View: страницы (src/pages, React Router)" as pages {
+  component "AuthPage\n/login, /register" as pAuth
+  component "DashboardPage\n/" as pDash
+  component "WorkoutPage\n/workout" as pWork
+  component "PlansPage\n/plans" as pPlans
+  component "PlanEditorPage\n/plans/new, /plans/:id" as pPlanEd
+  component "ExercisesPage\n/exercises" as pEx
+  component "CalendarPage\n/calendar" as pCal
+  component "HistoryPage, SessionDetailPage\n/history, /history/:id" as pHist
+  component "LogPastWorkoutPage\n/history/new" as pPast
+  component "ProgressPage\n/progress" as pProg
+  component "ProfilePage\n/profile" as pProf
+}
+
+package "Controller: хуки (src/hooks)" as hooks {
+  component "useAuthForm" as hAuth
+  component "useDashboard" as hDash
+  component "useActiveWorkout\nuseWorkoutLauncher\nuseSessionRecords\nuseRestTimer" as hWork
+  component "usePlans" as hPlans
+  component "usePlanEditor" as hPlanEd
+  component "useExerciseCatalog" as hCat
+  component "useExercisesBrowser" as hEx
+  component "useCalendar" as hCal
+  component "useHistory" as hHist
+  component "useLogPastWorkout" as hPast
+  component "useProgress" as hProg
+  component "useProfileForm" as hProf
+}
+
+package "Model: данные клиента" as model {
+  component "src/api/*.ts\nGraphQL-документы\n(auth, catalog, training, stats),\nтипы — graphql-codegen" as api
+  component "Apollo Client 4 (lib/apollo.ts)\nInMemoryCache — нормализованный кэш;\nцепочка ссылок: ErrorLink → SerialLink →\nSetContextLink (Bearer) → HttpLink" as apollo
+  component "AuthProvider\n(контекст сессии, запрос Me)" as authProv
+  component "tokenStore\n(localStorage)" as token
+}
+
+component "web: nginx :80\n/graphql → gateway:4000" as nginx
+
+pAuth --> hAuth
+pDash --> hDash
+pWork --> hWork
+pWork --> hCat
+pPlans --> hPlans
+pPlanEd --> hPlanEd
+pPlanEd --> hCat
+pEx --> hEx
+pCal --> hCal
+pHist --> hHist
+pPast --> hPast
+pPast --> hCat
+pProg --> hProg
+pProf --> hProf
+
+hooks --> api : документы\nзапросов
+hooks --> apollo : useQuery / useMutation,\nоптимистичные ответы
+hAuth --> authProv : signIn(token, user)
+authProv --> token
+apollo --> token : чтение токена;\nочистка при 401
+apollo --> nginx : HTTP POST /graphql
+
+@enduml

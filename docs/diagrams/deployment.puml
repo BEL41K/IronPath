@@ -1,0 +1,90 @@
+@startuml deployment
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam shadowing false
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam ArrowColor #444444
+skinparam node {
+  BackgroundColor #FAFAFA
+  BorderColor #666666
+}
+skinparam rectangle {
+  BackgroundColor #E8F0FB
+  BorderColor #3C6EB4
+}
+skinparam database {
+  BackgroundColor #EAF6EA
+  BorderColor #3C8C3C
+}
+skinparam storage {
+  BackgroundColor #EAF6EA
+  BorderColor #3C8C3C
+}
+skinparam artifact {
+  BackgroundColor #FFF4E0
+  BorderColor #C08020
+}
+
+title Диаграмма развёртывания IronPath: хост → Docker Desktop → kind → поды (namespace ironpath)
+
+node "Хост разработчика: Windows 11" as host {
+  rectangle "Браузер\n(SPA IronPath)" as browser
+  artifact "kubeconfig\n(kind get kubeconfig --internal)" as kubeconfig
+
+  node "Docker Desktop (WSL2), Docker Engine" as docker {
+    artifact "Образы ironpath/<app>:<git sha>\n(локальный image store)" as images
+
+    storage "volume\njenkins_home" as jhome
+
+    node "Docker-сеть «kind»" as kindnet {
+      node "Контейнер ironpath-jenkins\n(jenkins/jenkins:lts-jdk21 + docker CLI,\nkubectl, kind, Node 22)\nhost :8081 → :8080" as jenkins
+
+      node "ironpath-control-plane\n(kindest/node v1.37.0)" as cp {
+        rectangle "kube-apiserver :6443\netcd, scheduler,\ncontroller-manager" as api
+        rectangle "NodePort 30080 → Service web\nNodePort 31672 → Service rabbitmq-ui" as cpports
+      }
+
+      node "ironpath-worker\n(kindest/node v1.37.0)" as worker {
+        rectangle "Pod web ×1\n(nginx :80)\nService web: NodePort 30080" as web
+        rectangle "Pod gateway ×2..5 (HPA, CPU 70 %)\n:4000, Service ClusterIP gateway" as gateway
+        rectangle "Pod auth-service ×1\n:4001, ClusterIP" as auth
+        rectangle "Pod catalog-service ×1\n:4002, ClusterIP" as catalog
+        rectangle "Pod training-service ×2\n:4003, ClusterIP" as training
+        rectangle "Pod stats-service ×1\n:4004, ClusterIP" as stats
+        database "StatefulSet mongo (mongo-0)\nmongo:7.0, :27017\nheadless Service mongo" as mongo
+        rectangle "StatefulSet rabbitmq (rabbitmq-0)\nrabbitmq:3.13-management\n:5672, :15672, headless Service" as rabbit
+        storage "PVC data-mongo-0\n1Gi (RWO)" as pvcMongo
+        storage "PVC data-rabbitmq-0\n1Gi (RWO)" as pvcRabbit
+        rectangle "metrics-server v0.9.1\n(kube-system)" as metrics
+      }
+    }
+  }
+}
+
+browser --> cpports : http://localhost:8080 → 30080\nhttp://localhost:15672 → 31672\n(extraPortMappings)
+cpports --> web : kube-proxy
+web --> gateway : /graphql\nhttp://gateway:4000
+gateway --> auth
+gateway --> catalog
+gateway --> training
+gateway --> stats
+training --> catalog : _entities
+training --> rabbit : AMQP
+rabbit --> stats : AMQP
+auth --> mongo
+catalog --> mongo
+training --> mongo
+stats --> mongo
+mongo --> pvcMongo
+rabbit --> pvcRabbit
+metrics ..> gateway : метрики CPU для HPA
+
+jenkins --> jhome
+jenkins ..> kubeconfig : монтируется
+jenkins --> images : docker build\n(/var/run/docker.sock хоста)
+images ..> worker : kind load image-archive
+jenkins --> api : kubectl apply -k,\nrollout status\n(ironpath-control-plane:6443)
+jenkins --> cpports : smoke: http://ironpath-control-plane:30080
+
+@enduml

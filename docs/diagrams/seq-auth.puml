@@ -1,0 +1,67 @@
+@startuml seq-auth
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+skinparam shadowing false
+hide footbox
+skinparam responseMessageBelowArrow true
+skinparam sequenceMessageAlign left
+skinparam sequence {
+  ParticipantBackgroundColor #E8F0FB
+  ParticipantBorderColor #3C6EB4
+  LifeLineBorderColor #888888
+  GroupBackgroundColor #F2F2F2
+}
+autonumber "<b>0."
+
+title Вход в систему и аутентифицированный запрос (JWT на gateway, проброс x-user-id)
+
+actor "Атлет" as user
+participant "SPA\n(useAuthForm,\nAuthProvider,\nApollo Client)" as spa
+participant "web\n(nginx)" as nginx
+participant "gateway\n(jwt-context,\nAuthenticatedDataSource)" as gw
+participant "auth-service\n(UsersService)" as auth
+database "ironpath_auth\nusers" as authdb
+participant "training-service\n(AuthenticatedGuard,\n@CurrentUserId)" as training
+
+== Вход: mutation login ==
+user -> spa : email, пароль
+spa -> nginx : POST /graphql\nlogin(input: {email, password})\n(без Authorization)
+nginx -> gw : proxy_pass /graphql
+gw -> gw : нет заголовка Authorization →\ncontext.user = null (аноним)
+gw -> auth : login(...);\nвходящие x-user-*\nудалены, свои\nне ставятся
+auth -> authdb : findOne({ email })\n+ passwordHash
+authdb --> auth : пользователь или null
+alt пользователь найден и bcrypt.compare(пароль, hash) = true
+  auth -> auth : jwt.sign({ sub, email },\nJWT_SECRET, HS256,\nexpiresIn 24h)
+  auth --> gw : AuthPayload { accessToken, user }
+  gw --> spa : 200 { data.login } (через nginx)
+  spa -> spa : tokenStore.set(token) → localStorage\nwriteQuery(Me) → переход на дашборд
+else неверный email или пароль
+  auth --> gw : ошибка UNAUTHENTICATED\n«Invalid email or password»
+  gw --> spa : 200 { errors[UNAUTHENTICATED] }
+  spa -> user : сообщение об ошибке входа
+end
+
+== Аутентифицированный запрос (например, myPlans) ==
+user -> spa : открывает экран «Планы»
+spa -> nginx : POST /graphql { myPlans }\nAuthorization: Bearer <JWT>\n(SetContextLink)
+nginx -> gw : proxy_pass /graphql
+gw -> gw : jwt.verify(token, JWT_SECRET,\n{ algorithms: [HS256] })
+alt токен валиден
+  gw -> gw : context.user = { id: sub, email }
+  gw -> training : { myPlans }; willSendRequest():\ndelete x-user-id, x-user-email;\nset x-user-id = sub,\n    x-user-email = email
+  training -> training : guard читает\nx-user-id; запросы\nфильтруются\nпо userId
+  training --> gw : данные пользователя
+  gw --> spa : 200 { data.myPlans }
+else токен невалиден или истёк
+  gw --> spa : HTTP 401, UNAUTHENTICATED\n«Invalid or expired token»
+  spa -> spa : ErrorLink: tokenStore.clear();\nAuthProvider: client.clearStore()
+  spa -> user : перенаправление на /login
+else токена нет, но клиент подделал заголовок x-user-id
+  gw -> gw : context.user = null
+  gw -> training : подделанный x-user-id удалён,\nидентичность не передаётся
+  training --> gw : UNAUTHENTICATED (guard)
+  gw --> spa : 200 { errors[UNAUTHENTICATED] }
+end
+
+@enduml

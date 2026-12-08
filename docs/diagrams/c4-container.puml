@@ -1,0 +1,58 @@
+@startuml c4-container
+!include <C4/C4_Container>
+
+skinparam defaultFontName "DejaVu Sans"
+skinparam dpi 120
+HIDE_STEREOTYPE()
+
+title IronPath — диаграмма контейнеров (C4, уровень 2)
+
+Person(athlete, "Атлет", "Пользователь в браузере (десктоп или телефон)")
+
+Boundary(ironpath, "IronPath", "программная система") {
+  Container(spa, "Веб-клиент (SPA)", "React 19, Apollo Client 4", "Экраны: дашборд, тренировка, планы, календарь, история, прогресс; JWT в localStorage")
+  Container(web, "web", "nginx", "Отдаёт статику SPA, проксирует /graphql в gateway; :80")
+  Container(gateway, "gateway", "NestJS, Apollo Gateway (Federation v2)", "Композиция supergraph, проверка JWT, глубина запроса ≤ 8, план запроса; :4000")
+
+  Container(auth, "auth-service", "NestJS, подграф", "Пользователи, профиль, bcrypt, выдача JWT; :4001")
+  Container(catalog, "catalog-service", "NestJS, подграф", "Каталог упражнений, DataLoader для _entities; :4002")
+  Container(training, "training-service", "NestJS, подграф", "Планы, расписание, тренировки, outbox-relay; :4003")
+  Container(stats, "stats-service", "NestJS, подграф + AMQP-потребитель", "Проекция фактов, рекорды, агрегаты; :4004")
+
+  ContainerQueue(rabbit, "RabbitMQ 3.13", "AMQP 0-9-1", "exchange ironpath.events (topic), очередь stats.workout-events, DLX ironpath.dlx → stats.dlq")
+
+  Boundary(mongo, "mongo:27017", "MongoDB 7, отдельная БД на сервис") {
+    ContainerDb(db_auth, "ironpath_auth", "MongoDB", "users")
+    ContainerDb(db_catalog, "ironpath_catalog", "MongoDB", "exercises")
+    ContainerDb(db_training, "ironpath_training", "MongoDB", "plans, schedule, sessions, outbox_tombstones")
+    ContainerDb(db_stats, "ironpath_stats", "MongoDB", "workout_facts, personal_records, record_events, processed_events, deleted_sessions")
+  }
+}
+
+Rel_D(athlete, spa, "Работает с интерфейсом")
+Rel_R(athlete, web, "Загружает SPA", "HTTP :8080 (kind) / :3000 (Compose)")
+Rel_R(spa, web, "Запросы и мутации", "HTTP POST /graphql, Bearer JWT")
+Rel_D(web, gateway, "proxy_pass /graphql", "HTTP :4000")
+
+Rel_D(gateway, auth, "Подзапросы", "GraphQL/HTTP, x-user-id")
+Rel_D(gateway, catalog, "Подзапросы, _entities", "GraphQL/HTTP, x-user-id")
+Rel_D(gateway, training, "Подзапросы, _entities", "GraphQL/HTTP, x-user-id")
+Rel_D(gateway, stats, "Подзапросы, _entities", "GraphQL/HTTP, x-user-id")
+
+Rel_L(training, catalog, "Обогащение события (_entities, LRU-кэш 5 мин)", "GraphQL/HTTP")
+Rel_D(training, rabbit, "Публикует training.workout.*", "AMQP, publisher confirms")
+Rel_U(rabbit, stats, "Доставляет события", "AMQP, manual ack, prefetch 10")
+
+Rel_D(auth, db_auth, "Читает/пишет", "Mongoose")
+Rel_D(catalog, db_catalog, "Читает/пишет", "Mongoose")
+Rel_D(training, db_training, "Читает/пишет", "Mongoose")
+Rel_D(stats, db_stats, "Читает/пишет", "Mongoose")
+
+Lay_R(auth, catalog)
+Lay_R(catalog, training)
+Lay_R(training, stats)
+Lay_R(db_auth, db_catalog)
+Lay_R(db_catalog, db_training)
+Lay_R(db_training, db_stats)
+
+@enduml
