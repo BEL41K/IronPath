@@ -1,0 +1,13 @@
+# Overlay for the local kind cluster. Image tags (short git sha) are not stored here: scripts/k8s-deploy.sh
+# renders a temporary overlay on top of this one with `images:` for the commit being deployed, so a
+# `kubectl apply` never rolls a Deployment back to a stale tag.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      app.kubernetes.io/instance: kind
+    includeSelectors: false

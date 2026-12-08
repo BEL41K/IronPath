@@ -1,0 +1,73 @@
+# Stats subgraph + AMQP consumer of workout events (read model).
+apiVersion: v1
+kind: Service
+metadata:
+  name: stats-service
+spec:
+  selector:
+    app: stats-service
+  ports:
+    - name: http
+      port: 4004
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stats-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stats-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels:
+        app: stats-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: stats-service
+          image: ironpath/stats-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 4004
+          envFrom:
+            - configMapRef: { name: ironpath-config }
+          env:
+            - name: MONGO_ROOT_USER
+              valueFrom: { secretKeyRef: { name: ironpath-secrets, key: MONGO_ROOT_USER } }
+            - name: MONGO_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: ironpath-secrets, key: MONGO_ROOT_PASSWORD } }
+            - name: RABBITMQ_USER
+              valueFrom: { secretKeyRef: { name: ironpath-secrets, key: RABBITMQ_USER } }
+            - name: RABBITMQ_PASSWORD
+              valueFrom: { secretKeyRef: { name: ironpath-secrets, key: RABBITMQ_PASSWORD } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          # Up to 2 min to start: the gateway listens only after composing the supergraph, subgraphs
+          # after connecting to Mongo. Liveness/readiness take over once the process answers.
+          startupProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            failureThreshold: 3

@@ -34,6 +34,9 @@
 | Web: стили | Tailwind CSS / radix-ui (shadcn/ui-компоненты) | 4.3.5 / 1.8.4 | тёмная тема, мобильная вёрстка |
 | Web: графики и даты | Recharts / date-fns (`ru`) | 3.11.3 / 4.4.0 | прогресс, объём по неделям, календарь |
 | Web: линтинг | eslint-plugin-react-hooks / react-refresh | 7.1.1 / 0.5.8 | правила хуков и React Compiler |
+| Базовые образы | node:22-alpine / nginx:stable-alpine | Node 22.23.5 / nginx 1.30.8 | рантайм сервисов / web |
+| Кластер | kindest/node (Kubernetes) / containerd | v1.37.0 / 2.3.4 | 2 узла: control-plane + worker |
+| Метрики | metrics-server | v0.9.1 | `kubectl top`, HPA gateway |
 
 Лицензии (проверено по `node_modules/*/package.json`): `@apollo/gateway` — **Elastic-2.0**
 (не OSI-лицензия: запрещает предоставлять gateway как управляемый сервис третьим лицам; для учебного
@@ -113,6 +116,18 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
   `/progress` строит графики по данным seed. Ширина 390 px: `scrollWidth = 390` на `/`, `/workout`,
   `/plans`, `/plans/new`, `/calendar`, `/history`, `/history/new`, `/progress`, `/exercises`, `/profile`.
 - Сборка web: 4 449 модулей, основной чанк 833 kB (236 kB gzip), чанк Recharts 431 kB (122 kB gzip).
+- Фаза 4, образы (`scripts/build-images.sh`, тег = короткий sha `1dcd69e`): холодная сборка 6 образов —
+  **327 с**; размеры: gateway 459 МБ, auth 489 МБ, catalog 486 МБ, training 490 МБ, stats 490 МБ, web 103 МБ
+  (в сервисах `node_modules` 212 МБ, из них `@opentelemetry` 53 МБ от Apollo, typescript 24 МБ).
+- `make dev` (Compose, образы из кэша): все 8 контейнеров `healthy` за **42 с**; e2e через gateway :4000 —
+  federation **41/41** (`GATEWAY_ONLY_HEALTH=1`), events **9/9**, НФТ-02 p95 **101 мс**; seed через nginx
+  `:3000/graphql` — успешно (`docs/testing/phase4-compose-*.txt`).
+- `make k8s-up` (kind, `SKIP_BUILD=1`): создание кластера 38 с, загрузка 9 образов в 2 узла 70–133 с, деплой
+  с ожиданием всех rollout **29 с**; весь `k8s-up` на существующем кластере — **103 с**. Все 10 подов Ready,
+  0 рестартов. Через `http://localhost:8080/graphql` (NodePort 30080 → nginx → gateway): federation **41/41**,
+  events **9/9**, НФТ-02 p95 **117 мс**, seed — успешно; RabbitMQ UI `:15672` (3.13.7).
+  `kubectl get hpa` → `cpu: 64%/70%`, `ScalingActive=True`. Потребление: worker 769m CPU / 1873 МиБ,
+  поды сервисов 73–92 МиБ (`docs/testing/phase4-kind-*.txt`).
 
 ## 6. Рисунки (диаграммы и скриншоты)
 
@@ -130,6 +145,16 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 | `10-conflict-active-workout.jpg` | попытка начать вторую тренировку → «Продолжить» |
 
 ## 7. Команды запуска
+
+| Команда | Что делает |
+|---|---|
+| `make env-check` | проверка инструментов на хосте |
+| `make dev` / `make dev-down` | весь стек в Docker Compose: web http://localhost:3000, gateway :4000, RabbitMQ UI :15673 |
+| `make infra-up` + `npm run start:services` | только Mongo и RabbitMQ в Docker, сервисы из исходников (разработка) |
+| `make images` | сборка 6 образов `ironpath/<app>:<sha>` |
+| `make k8s-up` | kind-кластер → образы → загрузка в узлы → Secret из `.env` → metrics-server → деплой; web http://localhost:8080, RabbitMQ UI :15672 |
+| `make k8s-deploy` / `make k8s-down` | повторный деплой с тегом `TAG` / удаление кластера |
+| `make seed` | демо-данные через gateway (`GATEWAY_URL`) |
 
 ## 8. Ограничения и направления развития
 
@@ -154,6 +179,17 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 - Vite dev-сервер на Windows слушал только `[::1]` → `server.host: '127.0.0.1'` в `apps/web/vite.config.ts`.
 - Слияние параллельных веток фаз 2 и 3: конфликт только в `package-lock.json` → взят lock фазы 2,
   зависимости web доустановлены `npm install` (lock пересобран).
+- kind: `kindest/node:v1.37.0` не поднимал control-plane — kubelet 1.35+ отказывается работать на cgroup v1,
+  а Docker Desktop (ядро WSL2 5.15) даёт cgroup v1 → `failCgroupV1: false` в `infra/kind/kind-config.yaml`.
+- `kind load docker-image` падал (`content digest … not found`): containerd image store Docker Desktop хранит
+  только amd64-часть мультиплатформенных `mongo`/`rabbitmq` → `docker save --platform` + `kind load image-archive`.
+- kind копирует `HTTP(S)_PROXY=127.0.0.1:10809` хоста в containerd узлов → `ImagePullBackOff` у metrics-server →
+  кластер создаётся без loopback-прокси, все образы (вкл. metrics-server) загружаются заранее.
+- Gateway перезапускался при первом старте кластера (слушает порт только после композиции supergraph, liveness
+  срабатывал раньше) → `startupProbe` до 2 мин у всех Node-сервисов.
+- Удалённый ресурс kustomize (манифест metrics-server с GitHub) не скачался → манифест хранится в репо.
+- В Git Bash curl передаёт кириллицу в аргументах не в UTF-8 (поиск «жим» давал пустой ответ) → проверки с
+  кириллицей — через Node-скрипты.
 
 ## Журнал фаз
 
@@ -210,3 +246,18 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 - Проверено на `main` в браузере на демо-аккаунте после seed: полный сценарий с рекордами в сводке,
   графики прогресса на реальных данных, 390 px без горизонтальной прокрутки на 10 маршрутах (§5).
 - При проверке найдено и исправлено переполнение карточек планов на `/workout` при 390 px.
+
+### Фаза 4 — контейнеры и Kubernetes (2026-12-08) ✅
+- Docker: `infra/docker/service.Dockerfile` (multi-stage, общий для 5 Node-сервисов, non-root, `HEALTHCHECK`),
+  `apps/web/Dockerfile` (Vite → nginx, шаблон `apps/web/nginx/default.conf.template`), `.dockerignore`,
+  `scripts/build-images.sh`. Compose: полный стек с healthchecks и `depends_on: service_healthy`, наружу —
+  только web :3000, gateway :4000 и инфраструктура.
+- Kubernetes: `infra/kind/kind-config.yaml` (2 узла, 30080→8080, 31672→15672), kustomize `infra/k8s/base`
+  (Namespace, ConfigMap, StatefulSet+PVC для Mongo и RabbitMQ, 6 Deployment+Service, NodePort web/RabbitMQ UI,
+  HPA gateway 2..5 при CPU 70 %), `overlays/kind`, metrics-server; скрипты `k8s-up`, `k8s-load-images`,
+  `k8s-secret`, `k8s-deploy`; цели Makefile `dev`, `dev-down`, `images`, `k8s-up`, `k8s-deploy`, `k8s-down`.
+- Критерии §12 проверены: `make dev` → web на :3000 (демо-вход и дашборд в браузере); `make k8s-up` → все поды
+  Ready, приложение на http://localhost:8080, RabbitMQ UI на :15672, `kubectl get hpa` показывает `cpu: 64%/70%`.
+  Цифры — §5.
+- Compose и kind работают одновременно (RabbitMQ UI Compose перенесён на :15673).
+

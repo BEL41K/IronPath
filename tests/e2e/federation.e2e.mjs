@@ -39,15 +39,20 @@ async function poll(query, variables, options, done, timeoutMs = 3000) {
   }
 }
 
-// --- health (subgraph ports follow the gateway port: 4000 → 4001..4004)
+// --- health (subgraph ports follow the gateway port: 4000 → 4001..4004). In Compose and kind the
+// subgraphs are internal only (SPEC §4.1): GATEWAY_ONLY_HEALTH=1 checks just the gateway.
 const gatewayPort = Number(new URL(GW).port || 80);
-for (const [name, offset] of [
-  ['gateway', 0],
-  ['auth', 1],
-  ['catalog', 2],
-  ['training', 3],
-  ['stats', 4],
-]) {
+const healthTargets =
+  process.env.GATEWAY_ONLY_HEALTH === '1'
+    ? [['gateway', 0]]
+    : [
+        ['gateway', 0],
+        ['auth', 1],
+        ['catalog', 2],
+        ['training', 3],
+        ['stats', 4],
+      ];
+for (const [name, offset] of healthTargets) {
   const r = await fetch(`http://localhost:${gatewayPort + offset}/health`);
   check(`GET /health ${name}`, r.status === 200, `HTTP ${r.status}`);
 }

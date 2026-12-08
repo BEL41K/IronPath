@@ -1,0 +1,21 @@
+# kind cluster "ironpath": 1 control-plane + 1 worker (SPEC §9.2, decisions-log: saves host RAM).
+# NodePorts are reachable on every node, so host port mappings live on the control-plane.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ironpath
+# Docker Desktop (WSL2 kernel 5.15) still runs containers on cgroup v1, and since Kubernetes 1.35 the
+# kubelet refuses cgroup v1 by default. Allow it explicitly (decisions-log); on a cgroup v2 host it is a no-op.
+kubeadmConfigPatches:
+  - |
+    kind: KubeletConfiguration
+    failCgroupV1: false
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080 # web (nginx: SPA + /graphql proxy)
+        hostPort: 8080
+        protocol: TCP
+      - containerPort: 31672 # RabbitMQ management UI
+        hostPort: 15672
+        protocol: TCP
+  - role: worker

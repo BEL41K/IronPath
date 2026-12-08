@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ironpath
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: ironpath
+    includeSelectors: false
+
+# Secret "ironpath-secrets" is not part of the manifests: scripts/k8s-secret.sh creates it from .env
+# (template: infra/k8s/secret.example.yaml).
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - mongo.yaml
+  - rabbitmq.yaml
+  - auth-service.yaml
+  - catalog-service.yaml
+  - training-service.yaml
+  - stats-service.yaml
+  - gateway.yaml
+  - gateway-hpa.yaml
+  - web.yaml

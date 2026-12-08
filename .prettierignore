@@ -5,3 +5,4 @@ package-lock.json
 docs/
 *.md
 apps/web/src/generated/
+infra/k8s/metrics-server/components.yaml

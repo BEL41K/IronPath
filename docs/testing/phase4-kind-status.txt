@@ -1,0 +1,65 @@
+# kind cluster ironpath, tag 1dcd69e, 2026-12-08 03:27
+
+$ kubectl get nodes -o wide
+NAME                     STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                               CONTAINER-RUNTIME
+ironpath-control-plane   Ready    control-plane   7m30s   v1.37.0   172.20.0.2    <none>        Debian GNU/Linux 13 (trixie)   5.15.167.4-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+ironpath-worker          Ready    <none>          7m17s   v1.37.0   172.20.0.3    <none>        Debian GNU/Linux 13 (trixie)   5.15.167.4-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+$ kubectl -n ironpath get pods -o wide
+NAME                               READY   STATUS    RESTARTS   AGE    IP            NODE              NOMINATED NODE   READINESS GATES
+auth-service-95685f56f-vr42d       1/1     Running   0          2m4s   10.244.1.3    ironpath-worker   <none>           <none>
+catalog-service-74f8b89dff-6pbf7   1/1     Running   0          2m4s   10.244.1.4    ironpath-worker   <none>           <none>
+gateway-66668c6fd8-nh29r           1/1     Running   0          2m4s   10.244.1.5    ironpath-worker   <none>           <none>
+gateway-66668c6fd8-xf5xf           1/1     Running   0          2m4s   10.244.1.6    ironpath-worker   <none>           <none>
+mongo-0                            1/1     Running   0          2m4s   10.244.1.13   ironpath-worker   <none>           <none>
+rabbitmq-0                         1/1     Running   0          2m4s   10.244.1.14   ironpath-worker   <none>           <none>
+stats-service-6f66888d97-cbvnh     1/1     Running   0          2m4s   10.244.1.7    ironpath-worker   <none>           <none>
+training-service-977c85d5-4zb4g    1/1     Running   0          2m4s   10.244.1.9    ironpath-worker   <none>           <none>
+training-service-977c85d5-s8h5m    1/1     Running   0          2m4s   10.244.1.8    ironpath-worker   <none>           <none>
+web-5b8f5bd776-ks6rz               1/1     Running   0          2m4s   10.244.1.10   ironpath-worker   <none>           <none>
+
+$ kubectl -n ironpath get deploy,sts,svc,hpa
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/auth-service       1/1     1            1           2m4s
+deployment.apps/catalog-service    1/1     1            1           2m4s
+deployment.apps/gateway            2/2     2            2           2m4s
+deployment.apps/stats-service      1/1     1            1           2m4s
+deployment.apps/training-service   2/2     2            2           2m4s
+deployment.apps/web                1/1     1            1           2m4s
+
+NAME                        READY   AGE
+statefulset.apps/mongo      1/1     2m4s
+statefulset.apps/rabbitmq   1/1     2m4s
+
+NAME                       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)              AGE
+service/auth-service       ClusterIP   10.96.224.112   <none>        4001/TCP             2m4s
+service/catalog-service    ClusterIP   10.96.225.152   <none>        4002/TCP             2m4s
+service/gateway            ClusterIP   10.96.164.70    <none>        4000/TCP             2m4s
+service/mongo              ClusterIP   None            <none>        27017/TCP            2m4s
+service/rabbitmq           ClusterIP   None            <none>        5672/TCP,15672/TCP   2m4s
+service/rabbitmq-ui        NodePort    10.96.219.254   <none>        15672:31672/TCP      2m4s
+service/stats-service      ClusterIP   10.96.31.30     <none>        4004/TCP             2m4s
+service/training-service   ClusterIP   10.96.121.105   <none>        4003/TCP             2m4s
+service/web                NodePort    10.96.229.160   <none>        80:30080/TCP         2m4s
+
+NAME                                          REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/gateway   Deployment/gateway   cpu: 7%/70%   2         5         2          2m4s
+
+$ kubectl top nodes
+NAME                     CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+ironpath-control-plane   179m         2%       1141Mi          11%         
+ironpath-worker          305m         3%       1674Mi          16%         
+
+$ kubectl -n ironpath top pods
+NAME                               CPU(cores)   MEMORY(bytes)   
+auth-service-95685f56f-vr42d       6m           86Mi            
+catalog-service-74f8b89dff-6pbf7   7m           86Mi            
+gateway-66668c6fd8-nh29r           6m           91Mi            
+gateway-66668c6fd8-xf5xf           6m           88Mi            
+mongo-0                            92m          179Mi           
+rabbitmq-0                         130m         134Mi           
+stats-service-6f66888d97-cbvnh     6m           89Mi            
+training-service-977c85d5-4zb4g    8m           74Mi            
+training-service-977c85d5-s8h5m    7m           80Mi            
+web-5b8f5bd776-ks6rz               1m           15Mi            
+

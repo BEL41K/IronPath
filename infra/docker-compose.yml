@@ -1,5 +1,34 @@
 name: ironpath
 
+# Full local stack (`make dev`): infrastructure + 4 subgraphs + gateway + web on http://localhost:3000.
+# `make infra-up` starts only mongo and rabbitmq for running the services from source (npm).
+# Subgraph ports are not published; the gateway (:4000) is, for tests and Apollo Sandbox.
+
+x-node-service: &node-service
+  restart: unless-stopped
+  depends_on:
+    mongo:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+x-common-env: &common-env
+  NODE_ENV: production
+  APP_TZ: ${APP_TZ:-Europe/Moscow}
+  MONGO_HOST: mongo
+  MONGO_PORT: '27017'
+  MONGO_ROOT_USER: ${MONGO_ROOT_USER}
+  MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: '5672'
+  RABBITMQ_USER: ${RABBITMQ_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  RABBITMQ_VHOST: ${RABBITMQ_VHOST:-/}
+  AUTH_SERVICE_URL: http://auth-service:4001/graphql
+  CATALOG_SERVICE_URL: http://catalog-service:4002/graphql
+  TRAINING_SERVICE_URL: http://training-service:4003/graphql
+  STATS_SERVICE_URL: http://stats-service:4004/graphql
+
 services:
   mongo:
     image: mongo:7.0
@@ -27,7 +56,8 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in .env}
     ports:
       - '5672:5672'
-      - '15672:15672'
+      # Host 15672 belongs to the kind cluster's RabbitMQ UI (SPEC §9.2), so both stacks can run at once.
+      - '${RABBITMQ_MANAGEMENT_HOST_PORT:-15673}:15672'
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -36,6 +66,84 @@ services:
       timeout: 10s
       retries: 12
       start_period: 20s
+
+  auth-service:
+    <<: *node-service
+    image: ironpath/auth-service:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: infra/docker/service.Dockerfile
+      args: { APP: auth-service, PORT: '4001' }
+    environment:
+      <<: *common-env
+      AUTH_PORT: '4001'
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_TTL: ${JWT_TTL:-24h}
+
+  catalog-service:
+    <<: *node-service
+    image: ironpath/catalog-service:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: infra/docker/service.Dockerfile
+      args: { APP: catalog-service, PORT: '4002' }
+    environment:
+      <<: *common-env
+      CATALOG_PORT: '4002'
+
+  training-service:
+    <<: *node-service
+    image: ironpath/training-service:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: infra/docker/service.Dockerfile
+      args: { APP: training-service, PORT: '4003' }
+    environment:
+      <<: *common-env
+      TRAINING_PORT: '4003'
+
+  stats-service:
+    <<: *node-service
+    image: ironpath/stats-service:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: infra/docker/service.Dockerfile
+      args: { APP: stats-service, PORT: '4004' }
+    environment:
+      <<: *common-env
+      STATS_PORT: '4004'
+
+  gateway:
+    image: ironpath/gateway:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile: infra/docker/service.Dockerfile
+      args: { APP: gateway, PORT: '4000' }
+    environment:
+      <<: *common-env
+      GATEWAY_PORT: '4000'
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      auth-service: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+      training-service: { condition: service_healthy }
+      stats-service: { condition: service_healthy }
+    ports:
+      - '4000:4000'
+
+  web:
+    image: ironpath/web:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      GATEWAY_UPSTREAM: http://gateway:4000
+    depends_on:
+      gateway: { condition: service_healthy }
+    ports:
+      - '3000:80'
 
 volumes:
   mongo_data:

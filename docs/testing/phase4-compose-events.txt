@@ -1,0 +1,15 @@
+
+> ironpath@0.1.0 test:e2e:events
+> node tests/e2e/events.e2e.mjs
+
+PASS  НФТ-02 completeSession → statsOverview updated, p95 ≤ 3000 ms (n=20) — p50=96 ms, p95=101 ms, max=142 ms; newRecords visible after +38 ms max
+PASS  captured the WorkoutCompleted message of the workout — training.workout.completed
+PASS  re-published event 4951a979-cd1c-4cb5-ac67-b7bcb0dc24ff (#1)
+PASS  re-published event 4951a979-cd1c-4cb5-ac67-b7bcb0dc24ff (#2)
+PASS  redelivered event does not change statistics (idempotent consumer) — totalWorkouts 21 → 21, totalVolumeKg 9190 → 9190, records 6 → 6
+PASS  invalid message → nack without requeue → stats.dlq — stats.dlq: 1 msg
+PASS  heavier workout → new MAX_WEIGHT record — MAX_WEIGHT = 110 kg after 81 ms
+PASS  deleteSession → MAX_WEIGHT recomputed from remaining workouts — MAX_WEIGHT 110 → 105 kg (session 6b1748035ba411c91d944c10) after 107 ms
+PASS  deleted workout is gone from training
+
+9/9 checks passed

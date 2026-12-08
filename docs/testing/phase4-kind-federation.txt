@@ -1,0 +1,47 @@
+
+> ironpath@0.1.0 test:e2e
+> node tests/e2e/federation.e2e.mjs
+
+PASS  GET /health gateway — HTTP 200
+PASS  register A
+PASS  register B
+PASS  duplicate email → BAD_USER_INPUT — BAD_USER_INPUT
+PASS  short password → BAD_USER_INPUT — password: Password must be at least 8 characters
+PASS  login A (email case-insensitive)
+PASS  wrong password → UNAUTHENTICATED — UNAUTHENTICATED
+PASS  me (with token) — Атлет А
+PASS  me (anonymous) → null
+PASS  updateProfile — {"heightCm":180,"weightKg":78.5,"goal":"HYPERTROPHY"}
+PASS  exercises (anonymous) — 57 exercises
+PASS  filter CHEST+BARBELL — Жим штанги лёжа, Жим штанги на наклонной скамье
+PASS  search "жим" (case-insensitive) — 13 found
+PASS  createCustomExercise A
+PASS  custom exercise of A invisible to B
+PASS  createPlan: exercise names via Federation (training → catalog) — Жим штанги лёжа, Жим штанги стоя
+PASS  duplicatePlan — Push — грудь/плечи/трицепс (копия)
+PASS  B cannot read plan of A → null
+PASS  B cannot update plan of A → NOT_FOUND — NOT_FOUND
+PASS  schedulePlan today → PLANNED — {"id":"6b174eaad0bf2cf47a6ea648","date":"2026-12-08","status":"PLANNED","plan":{"name":"Push — грудь/плечи/трицепс"}}
+PASS  mySchedule
+PASS  startSession from schedule: plan sets copied — 2 exercises, 3 empty sets in the first
+PASS  second active session → CONFLICT (partial unique index) — CONFLICT
+PASS  logSet ×3 — volume 1810 kg
+PASS  updateSet (mark planned set completed)
+PASS  deleteSet
+PASS  B cannot log into session of A → NOT_FOUND — NOT_FOUND
+PASS  completeSession — {"status":"COMPLETED","durationSec":0,"totalVolumeKg":2510}
+PASS  schedule entry → DONE
+PASS  session { exercises { exercise { name } } newRecords } via Federation — plan="Push — грудь/плечи/трицепс", newRecords=EST_1RM=104.5, MAX_WEIGHT=85, SESSION_VOLUME=2510 after 246 ms
+PASS  lastPerformance — [{"reps":10,"weightKg":70},{"reps":8,"weightKg":80},{"reps":8,"weightKg":82.5},{"reps":6,"weightKg":85}]
+PASS  mySessions — [{"name":"Push — грудь/плечи/трицепс","totalVolumeKg":2510}]
+PASS  B cannot read session of A → null
+PASS  logPastWorkout — {"status":"COMPLETED","durationSec":3600,"totalSets":1}
+PASS  logPastWorkout in the future → BAD_USER_INPUT
+PASS  statsOverview / personalRecords (projection of 2 workouts) — {"totalWorkouts":2,"currentStreakWeeks":1,"thisWeek":{"weekStart":"2026-12-07","workouts":2}}, records=3
+PASS  forged x-user-id without token → UNAUTHENTICATED — UNAUTHENTICATED
+PASS  forged x-user-id with token of B → still B's data — 0 plans
+PASS  invalid token → UNAUTHENTICATED, HTTP 401 — HTTP 401
+PASS  depth 5 query allowed
+PASS  depth 10 query → rejected by depth limit (8) — '' exceeds maximum operation depth of 8
+
+41/41 checks passed

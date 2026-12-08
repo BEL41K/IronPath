@@ -3,13 +3,14 @@
 // - НФТ-05: redelivery of the very same message does not change the numbers (idempotent consumer);
 // - invalid message → dead-letter queue stats.dlq;
 // - deleteSession → personal records recomputed, newRecords of the deleted workout gone.
-// Usage: npm run test:e2e:events (needs the running services, RabbitMQ management on :15672 and the
+// Usage: npm run test:e2e:events (needs the running services, the Compose RabbitMQ management API on
+// :15673 or RABBITMQ_MANAGEMENT_URL (kind: http://localhost:15672) and the
 // RABBITMQ_USER/RABBITMQ_PASSWORD from the environment or .env).
 import { existsSync } from 'node:fs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const GW = process.env.GATEWAY_URL ?? 'http://localhost:4000/graphql';
-const MGMT = process.env.RABBITMQ_MANAGEMENT_URL ?? 'http://localhost:15672';
+const MGMT = process.env.RABBITMQ_MANAGEMENT_URL ?? 'http://localhost:15673';
 const RUNS = Number(process.env.LATENCY_RUNS ?? 20);
 const CAPTURE_QUEUE = `e2e.capture.${Date.now()}`;
 const results = [];

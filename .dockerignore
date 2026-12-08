@@ -1,0 +1,13 @@
+# Build context is the repo root; Dockerfiles copy only what they need, this keeps the context small.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+.git
+.env
+.env.*
+!.env.example
+docs
+tests
+infra

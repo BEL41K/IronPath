@@ -1,0 +1,25 @@
+# Non-secret configuration shared by all services. Host names match docker-compose (SPEC §4.2).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ironpath-config
+data:
+  NODE_ENV: production
+  APP_TZ: Europe/Moscow
+  # Containers are limited to 384Mi: keep the V8 heap well below the limit.
+  NODE_OPTIONS: --max-old-space-size=256
+  MONGO_HOST: mongo
+  MONGO_PORT: '27017'
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: '5672'
+  RABBITMQ_VHOST: /
+  JWT_TTL: 24h
+  GATEWAY_PORT: '4000'
+  AUTH_PORT: '4001'
+  CATALOG_PORT: '4002'
+  TRAINING_PORT: '4003'
+  STATS_PORT: '4004'
+  AUTH_SERVICE_URL: http://auth-service:4001/graphql
+  CATALOG_SERVICE_URL: http://catalog-service:4002/graphql
+  TRAINING_SERVICE_URL: http://training-service:4003/graphql
+  STATS_SERVICE_URL: http://stats-service:4004/graphql

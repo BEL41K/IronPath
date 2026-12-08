@@ -22,3 +22,6 @@ Thumbs.db
 
 # Test reports (jest-junit, regenerated on every run; Jenkins publishes them)
 docs/testing/junit/
+
+# Overlay rendered by scripts/k8s-deploy.sh with the deployed image tags
+infra/k8s/overlays/.release/
