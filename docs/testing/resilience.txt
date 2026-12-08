@@ -1,0 +1,17 @@
+=== resilience 2026-12-08T02:45:33Z http://localhost:8080/graphql images: ironpath/gateway:b2f46de
+target: http://localhost:8080/graphql, RabbitMQ API: http://localhost:15672/api
+
+## 1. stats-service недоступен (НФТ-04)
+kubectl scale deploy/stats-service --replicas=0 → pods: 0
+PASS  3 тренировки завершены через API при выключенном stats-service
+statsOverview во время сбоя: request to http://stats-service:4004/graphql failed, reason: connect ECONNREFUSED 10.96.31.30:4004
+PASS  очередь stats.workout-events: 3 сообщ., consumers 0 (события ждут в durable-очереди)
+PASS  scale 1 → статистика догнала за 7.9 с (под Ready через 6 с), тренировок 0 → 3, потерь и дублей нет
+очередь после восстановления: 0 сообщ., consumers 1
+
+## 2. Удаление пода gateway (НФТ-07)
+удалён gateway-75c4b6cb9d-9bnxw → новый под gateway-75c4b6cb9d-clnwj Ready через 6.9 с
+запросы к API во время замены: успешных 8, ошибок 0 (вторая реплика gateway обслуживала трафик)
+PASS  НФТ-07: под gateway восстановлен за 6.9 с (лимит 30 с)
+
+RESULT: PASSED

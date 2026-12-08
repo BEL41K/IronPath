@@ -56,7 +56,7 @@ export class UsersRepository {
       else $set[key] = value;
     }
     const doc = await this.model
-      .findByIdAndUpdate(id, { $set, $unset }, { new: true, runValidators: true })
+      .findByIdAndUpdate(id, { $set, $unset }, { returnDocument: 'after', runValidators: true })
       .exec();
     return doc ? toUser(doc) : null;
   }

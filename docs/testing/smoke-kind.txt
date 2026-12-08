@@ -12,3 +12,17 @@ PASS  newRecords: ["EST_1RM=128.5","MAX_WEIGHT=110","SESSION_VOLUME=1575"]
 PASS  НФТ-03 forged x-user-id without token → UNAUTHENTICATED
 RESULT: PASSED in 3235 ms
 
+=== smoke kind 2026-12-08T02:46:42Z http://localhost:8080/graphql 
+target: http://localhost:8080/graphql
+PASS  register smoke-179669799727490@test.ironpath
+PASS  login → JWT
+PASS  exercises: 2 chest/barbell
+PASS  createPlan
+PASS  startSession from plan
+PASS  logSet ×3 (5×100, 5×105, 5×110)
+PASS  completeSession
+PASS  НФТ-02 statsOverview updated 706 ms after completeSession (limit 3000 ms)
+PASS  newRecords: ["EST_1RM=128.5","MAX_WEIGHT=110","SESSION_VOLUME=1575"]
+PASS  НФТ-03 forged x-user-id without token → UNAUTHENTICATED
+RESULT: PASSED in 4595 ms
+

@@ -7,7 +7,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "jest --coverage"
   },
   "dependencies": {
     "@apollo/server": "^5.5.4",
@@ -31,5 +32,42 @@
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10"
+  },
+  "jest": {
+    "rootDir": "src",
+    "testEnvironment": "node",
+    "testRegex": "\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "tsconfig": "<rootDir>/../tsconfig.spec.json"
+        }
+      ]
+    },
+    "collectCoverageFrom": [
+      "**/domain/**/*.ts",
+      "!**/*.spec.ts"
+    ],
+    "coverageDirectory": "<rootDir>/../coverage",
+    "coverageReporters": [
+      "text",
+      "text-summary",
+      "json-summary",
+      "lcov"
+    ],
+    "reporters": [
+      "default",
+      [
+        "jest-junit",
+        {
+          "outputDirectory": "<rootDir>/../../../docs/testing/junit",
+          "outputName": "auth-service.xml",
+          "suiteNameTemplate": "{filepath}",
+          "classNameTemplate": "{classname}",
+          "titleTemplate": "{title}"
+        }
+      ]
+    ]
   }
 }

@@ -1,0 +1,35 @@
+
+> ironpath@0.1.0 pretest:integration
+> node -e "require('node:fs').mkdirSync('docs/testing/junit',{recursive:true})"
+
+
+> ironpath@0.1.0 test:integration
+> tsc -p tests/integration && node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=docs/testing/junit/integration.xml "tests/integration/*.int-spec.mts"
+
+▶ auth-service: регистрация и вход (ФТ-01, НФТ-03)
+  ✔ register stores a bcrypt hash (cost 10) and returns an HS256 token with a 24 h TTL (136.9026ms)
+  ✔ rejects a second account with the same email (case-insensitive) with BAD_USER_INPUT (SPEC §5.1) (10.7343ms)
+  ✔ login succeeds with the right password and fails with UNAUTHENTICATED otherwise (157.425ms)
+  ✔ me returns the caller identified by the gateway headers and null for anonymous requests (84.8083ms)
+✔ auth-service: регистрация и вход (ФТ-01, НФТ-03) (1798.747ms)
+▶ stats-service: проекция событий (ФТ-11, ФТ-13, НФТ-05)
+  ✔ a completed workout becomes a fact and sets the first records (133.232ms)
+  ✔ the same event delivered again changes nothing (idempotent consumer) (20.7926ms)
+  ✔ a heavier workout raises MAX_WEIGHT; deleting it restores the previous record (41.6796ms)
+  ✔ a completion that arrives after the deletion of the same workout is ignored (14.9003ms)
+✔ stats-service: проекция событий (ФТ-11, ФТ-13, НФТ-05) (1272.9289ms)
+▶ training-service: владение данными и активная тренировка (ФТ-05, ФТ-07, НФТ-03, НФТ-05)
+  ✔ anonymous requests get UNAUTHENTICATED (11.5911ms)
+  ✔ another user neither sees nor changes someone else's plan (NOT_FOUND, existence not disclosed) (45.9033ms)
+  ✔ a session started from a plan copies its exercises and is private to its owner (22.3261ms)
+  ✔ a second active workout of the same user is rejected with CONFLICT, other users are not affected (13.3416ms)
+  ✔ after completing the active workout a new one can be started (35.8536ms)
+✔ training-service: владение данными и активная тренировка (ФТ-05, ФТ-07, НФТ-03, НФТ-05) (1195.0914ms)
+ℹ tests 13
+ℹ suites 3
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13057.7354

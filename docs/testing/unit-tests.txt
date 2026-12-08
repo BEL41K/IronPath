@@ -1,0 +1,103 @@
+
+> ironpath@0.1.0 test
+> npm run test --workspaces --if-present
+
+
+> @ironpath/auth-service@0.1.0 test
+> jest --coverage
+
+PASS src/users/domain/credentials.spec.ts
+  password (НФТ-03)
+    √ hashes with bcrypt cost 10 and a random salt (136 ms)
+    √ verifies only the original password (238 ms)
+  access token (НФТ-03)
+    √ is an HS256 JWT with sub/email claims and the configured TTL (6 ms)
+    √ is rejected with another secret, another algorithm or after expiry (14 ms)
+
+-------------|---------|----------|---------|---------|-------------------
+File         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------|---------|----------|---------|---------|-------------------
+All files    |     100 |      100 |     100 |     100 |                   
+ password.ts |     100 |      100 |     100 |     100 |                   
+ token.ts    |     100 |      100 |     100 |     100 |                   
+-------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 10/10 )
+Branches     : 100% ( 0/0 )
+Functions    : 100% ( 3/3 )
+Lines        : 100% ( 10/10 )
+================================================================================
+Test Suites: 1 passed, 1 total
+Tests:       4 passed, 4 total
+Snapshots:   0 total
+Time:        2.254 s
+Ran all test suites.
+
+> @ironpath/stats-service@0.1.0 test
+> jest --coverage
+
+PASS src/stats/domain/series.spec.ts
+PASS src/stats/domain/records.spec.ts
+PASS src/stats/domain/streaks.spec.ts
+PASS src/stats/domain/one-rep-max.spec.ts
+PASS src/stats/domain/weeks.spec.ts
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+----------------|---------|----------|---------|---------|-------------------
+All files       |     100 |      100 |     100 |     100 |                   
+ facts.ts       |     100 |      100 |     100 |     100 |                   
+ one-rep-max.ts |     100 |      100 |     100 |     100 |                   
+ records.ts     |     100 |      100 |     100 |     100 |                   
+ series.ts      |     100 |      100 |     100 |     100 |                   
+ streaks.ts     |     100 |      100 |     100 |     100 |                   
+ weeks.ts       |     100 |      100 |     100 |     100 |                   
+----------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 137/137 )
+Branches     : 100% ( 56/56 )
+Functions    : 100% ( 40/40 )
+Lines        : 100% ( 118/118 )
+================================================================================
+
+Test Suites: 5 passed, 5 total
+Tests:       38 passed, 38 total
+Snapshots:   0 total
+Time:        1.47 s
+Ran all test suites.
+
+> @ironpath/training-service@0.1.0 test
+> jest --coverage
+
+PASS src/outbox/domain/outbox.spec.ts
+PASS src/sessions/domain/session.spec.ts
+PASS src/catalog/lru-cache.spec.ts
+-----------------|---------|----------|---------|---------|---------------------------------------------
+File             | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                           
+-----------------|---------|----------|---------|---------|---------------------------------------------
+All files        |   62.01 |    42.55 |   47.82 |   68.57 |                                             
+ catalog         |     100 |      100 |     100 |     100 |                                             
+  lru-cache.ts   |     100 |      100 |     100 |     100 |                                             
+ outbox/domain   |     100 |      100 |     100 |     100 |                                             
+  outbox.ts      |     100 |      100 |     100 |     100 |                                             
+ plans/domain    |      50 |        0 |       0 |      60 |                                             
+  plan.ts        |      50 |        0 |       0 |      60 | 36,48                                       
+ schedule/domain |       0 |        0 |       0 |       0 |                                             
+  schedule.ts    |       0 |        0 |       0 |       0 | 15-23                                       
+ sessions/domain |   40.57 |    19.04 |   35.48 |   48.07 |                                             
+  session.ts     |   40.57 |    19.04 |   35.48 |   48.07 | 68-74,93-98,102-104,109-113,119-130,134-138 
+-----------------|---------|----------|---------|---------|---------------------------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 62.01% ( 80/129 )
+Branches     : 42.55% ( 20/47 )
+Functions    : 47.82% ( 22/46 )
+Lines        : 68.57% ( 72/105 )
+================================================================================
+
+Test Suites: 3 passed, 3 total
+Tests:       17 passed, 17 total
+Snapshots:   0 total
+Time:        1.796 s
+Ran all test suites.

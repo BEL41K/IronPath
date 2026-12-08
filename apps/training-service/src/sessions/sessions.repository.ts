@@ -91,7 +91,7 @@ export class SessionsRepository {
           },
           $inc: { version: 1 },
         },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       )
       .exec();
     if (!doc) throw conflict('Workout was changed concurrently, reload and retry');

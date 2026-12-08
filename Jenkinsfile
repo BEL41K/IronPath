@@ -1,4 +1,4 @@
-// IronPath CI/CD (SPEC §9.3): checkout → install → lint → unit tests → images (tag = short sha) →
+// IronPath CI/CD (SPEC §9.3): checkout → install → lint → unit and integration tests → images (tag = short sha) →
 // load into kind → deploy → smoke; optional k6 load test. Runs on the local Jenkins from
 // infra/jenkins (docker socket of the host, `kind` network, kubeconfig of the kind cluster).
 pipeline {
@@ -24,6 +24,8 @@ pipeline {
     APP_URL = 'http://ironpath-control-plane:30080'
     DOCKER_BUILDKIT = '1'
     FORCE_COLOR = '1'
+    // mongod binary for the integration tests is downloaded once into the persistent Jenkins home.
+    MONGOMS_DOWNLOAD_DIR = '/var/jenkins_home/.cache/mongodb-binaries'
   }
 
   stages {
@@ -60,7 +62,20 @@ pipeline {
       }
       post {
         always {
-          junit testResults: 'docs/testing/junit/*.xml', allowEmptyResults: false
+          junit testResults: 'docs/testing/junit/*-service.xml', allowEmptyResults: false
+        }
+      }
+    }
+
+    stage('Integration tests') {
+      steps {
+        // Subgraphs run in-process from their build output against an in-memory MongoDB (SPEC §10.2).
+        sh 'npm run build -w apps/auth-service -w apps/training-service -w apps/stats-service'
+        sh 'npm run test:integration'
+      }
+      post {
+        always {
+          junit testResults: 'docs/testing/junit/integration.xml', allowEmptyResults: false
         }
       }
     }

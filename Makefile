@@ -22,7 +22,7 @@ LOAD_URL ?= http://host.docker.internal:8080
 endif
 JENKINS_COMPOSE := docker compose --env-file .env -f infra/jenkins/docker-compose.yml
 
-.PHONY: help env-check env install build lint format test seed infra-up infra-down dev dev-down images k8s-up k8s-deploy k8s-down jenkins-up jenkins-down smoke load-test
+.PHONY: help env-check env install build lint format test seed infra-up infra-down dev dev-down images k8s-up k8s-deploy k8s-down jenkins-up jenkins-down smoke load-test test-integration resilience diagrams
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-14s %s\n", $$1, $$2}'
@@ -48,6 +48,10 @@ format: ## Format code with Prettier
 
 test: ## Run unit tests in all workspaces
 	npm test
+
+test-integration: ## Integration tests: subgraphs over HTTP on an in-memory MongoDB (builds the services first)
+	npm run build -w packages/shared -w apps/auth-service -w apps/training-service -w apps/stats-service
+	npm run test:integration
 
 seed: ## Create demo user and data through the gateway (GATEWAY_URL, default :4000)
 	npm run seed
@@ -92,3 +96,8 @@ smoke: ## Smoke test through web/gateway (STAND=kind|compose), appends to docs/t
 load-test: ## k6 read load test in Docker (STAND=kind|compose), writes docs/testing/k6-<stand>.*
 	bash scripts/load-test.sh $(STAND) $(LOAD_URL)
 
+resilience: ## kind: stats-service outage + gateway pod deletion (SPEC §10.5), writes docs/testing/resilience.txt
+	bash scripts/resilience.sh $(APP_URL)
+
+diagrams: ## Render docs/diagrams/*.puml to docs/diagrams/png with PlantUML in Docker
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$$(cygpath -m "$$PWD/docs/diagrams" 2>/dev/null || echo "$$PWD/docs/diagrams")":/data plantuml/plantuml -tpng -o /data/png /data

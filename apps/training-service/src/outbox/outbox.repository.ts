@@ -64,11 +64,11 @@ export class OutboxRepository {
     const filter = { _id: due.id, ...dueFilter(now) };
     const update = { $set: { 'outbox.nextAttemptAt': leaseUntil } };
     if (due.source === 'session') {
-      const doc = await this.sessions.findOneAndUpdate(filter, update, { new: true }).exec();
+      const doc = await this.sessions.findOneAndUpdate(filter, update, { returnDocument: 'after' }).exec();
       if (!doc?.outbox) return null;
       return { source: 'session', id: due.id, entry: toEntry(doc.outbox), session: toSession(doc) };
     }
-    const doc = await this.tombstones.findOneAndUpdate(filter, update, { new: true }).exec();
+    const doc = await this.tombstones.findOneAndUpdate(filter, update, { returnDocument: 'after' }).exec();
     if (!doc) return null;
     return {
       source: 'tombstone',

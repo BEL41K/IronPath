@@ -43,7 +43,7 @@ export class PlansRepository {
       .findOneAndUpdate(
         { _id: id, userId, deletedAt: null },
         { $set: data },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       )
       .exec();
     return doc ? toPlan(doc) : null;
