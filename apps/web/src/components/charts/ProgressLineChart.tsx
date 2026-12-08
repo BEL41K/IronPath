@@ -21,7 +21,7 @@ export function ProgressLineChart({
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={[...points]} margin={{ top: 8, right: 8, bottom: 0, left: compact ? -24 : -12 }}>
+      <LineChart data={[...points]} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
         <CartesianGrid stroke="var(--border)" vertical={false} />
         <XAxis
           dataKey="date"

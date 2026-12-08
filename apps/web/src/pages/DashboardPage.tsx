@@ -56,29 +56,31 @@ export function DashboardPage() {
         <ErrorState message={errorMessage(d.error)} onRetry={d.refetch} />
       ) : (
         <>
-          <h2 className="-mb-2 text-sm font-semibold text-muted-foreground">Эта неделя</h2>
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {d.loading || !week ? (
-              Array.from({ length: 4 }, (_, i) => <StatCardSkeleton key={i} />)
-            ) : (
-              <>
-                <StatCard
-                  label="Тренировки"
-                  value={week.workouts}
-                  hint={`${week.totalSets} ${plural(week.totalSets, ['подход', 'подхода', 'подходов'])}`}
-                  icon={Dumbbell}
-                />
-                <StatCard label="Объём" value={formatVolume(week.totalVolumeKg)} icon={Weight} />
-                <StatCard label="Время" value={formatDuration(week.durationMin * 60)} icon={Clock} />
-                <StatCard
-                  label="Серия недель"
-                  value={`${streak} 🔥`}
-                  hint={`Рекорд: ${d.overview?.longestStreakWeeks ?? 0} ${plural(d.overview?.longestStreakWeeks ?? 0, ['неделя', 'недели', 'недель'])}`}
-                  icon={Flame}
-                  accent={streak > 0}
-                />
-              </>
-            )}
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold text-muted-foreground">Эта неделя</h2>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {d.loading || !week ? (
+                Array.from({ length: 4 }, (_, i) => <StatCardSkeleton key={i} />)
+              ) : (
+                <>
+                  <StatCard
+                    label="Тренировки"
+                    value={week.workouts}
+                    hint={`${week.totalSets} ${plural(week.totalSets, ['подход', 'подхода', 'подходов'])}`}
+                    icon={Dumbbell}
+                  />
+                  <StatCard label="Объём" value={formatVolume(week.totalVolumeKg)} icon={Weight} />
+                  <StatCard label="Время" value={formatDuration(week.durationMin * 60)} icon={Clock} />
+                  <StatCard
+                    label="Серия недель"
+                    value={`${streak} 🔥`}
+                    hint={`Рекорд: ${d.overview?.longestStreakWeeks ?? 0} ${plural(d.overview?.longestStreakWeeks ?? 0, ['неделя', 'недели', 'недель'])}`}
+                    icon={Flame}
+                    accent={streak > 0}
+                  />
+                </>
+              )}
+            </div>
           </section>
 
           <div className="grid gap-4 lg:grid-cols-2">
