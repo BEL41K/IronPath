@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Multi-stage image for every NestJS app (gateway and the four subgraphs).
 # Build context: repo root.
 #   docker build -f infra/docker/service.Dockerfile --build-arg APP=auth-service --build-arg PORT=4001 \

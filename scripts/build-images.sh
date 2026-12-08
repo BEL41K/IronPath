@@ -14,14 +14,25 @@ declare -A PORTS=(
   [gateway]=4000 [auth-service]=4001 [catalog-service]=4002 [training-service]=4003 [stats-service]=4004
 )
 
+# Docker Hub from this network drops TLS handshakes now and then; a failed build is retried.
+with_retry() {
+  local attempt
+  for attempt in 1 2 3; do
+    "$@" && return 0
+    echo "attempt $attempt failed: $*" >&2
+    sleep $((attempt * 5))
+  done
+  return 1
+}
+
 build_service() {
-  docker build -q -f infra/docker/service.Dockerfile \
+  with_retry docker build -q -f infra/docker/service.Dockerfile \
     --build-arg "APP=$1" --build-arg "PORT=${PORTS[$1]}" -t "ironpath/$1:$TAG" . >/dev/null
   echo "built ironpath/$1:$TAG"
 }
 
 build_web() {
-  docker build -q -f apps/web/Dockerfile -t "ironpath/web:$TAG" . >/dev/null
+  with_retry docker build -q -f apps/web/Dockerfile -t "ironpath/web:$TAG" . >/dev/null
   echo "built ironpath/web:$TAG"
 }
 

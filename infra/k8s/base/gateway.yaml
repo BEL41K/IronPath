@@ -16,7 +16,7 @@ kind: Deployment
 metadata:
   name: gateway
 spec:
-  replicas: 2
+  # No replicas: the count belongs to gateway-hpa.yaml (2..5), so re-applying the manifest keeps it.
   selector:
     matchLabels:
       app: gateway
@@ -57,6 +57,10 @@ spec:
             httpGet: { path: /health/live, port: http }
             periodSeconds: 3
             failureThreshold: 40
+          # Keep serving while the pod leaves the Service endpoints, SIGTERM comes after (no 502 on rollout).
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
           readinessProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 5

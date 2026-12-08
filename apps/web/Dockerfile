@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Web client: Vite build → static files served by nginx, which also proxies /graphql to the gateway.
 # Build context: repo root.  docker build -f apps/web/Dockerfile -t ironpath/web:<sha> .
 

@@ -190,6 +190,18 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 - Удалённый ресурс kustomize (манифест metrics-server с GitHub) не скачался → манифест хранится в репо.
 - В Git Bash curl передаёт кириллицу в аргументах не в UTF-8 (поиск «жим» давал пустой ответ) → проверки с
   кириллицей — через Node-скрипты.
+- Jenkins: 5 параллельных `docker build` упали по `TLS handshake timeout` — директива `# syntax=docker/dockerfile:1`
+  на каждую сборку запрашивает фронтенд из Docker Hub → директива убрана (встроенный фронтенд Docker 28 умеет
+  `RUN --mount`), `build-images.sh` повторяет сборку до 3 раз.
+- Jenkins: smoke сразу после деплоя ловил `502 Bad Gateway` от nginx. Причина — новый gateway при композиции
+  обращался к ClusterIP training, попадал на IP уже удалённого пода и ждал TCP-таймаут ОС 133 с, не проходил
+  startupProbe и перезапускался. Решение — таймаут 10 с на запросы к подграфам
+  (`apps/gateway/src/auth/authenticated-data-source.ts`) и `preStop: sleep 5 s` у всех Deployment. После правки
+  rollout всех 6 Deployment — 21 с, 0 рестартов, smoke сразу после него — PASS.
+- `kubectl apply` при каждом деплое возвращал gateway к `replicas: 2`, перебивая HPA (было 4) → поле `replicas`
+  у Deployment gateway удалено.
+- Git Bash переписывает POSIX-пути в аргументах `docker exec/cp` (`/tmp/x` → `C:/Users/.../Temp/x`) →
+  `MSYS_NO_PATHCONV=1`.
 
 ## Журнал фаз
 

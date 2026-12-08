@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Jenkins controller of the local CI/CD stand (SPEC §9.3): Jenkins LTS on JDK 21 + docker CLI (talks to
 # the host daemon through the mounted socket) + kubectl + kind + Node 22 + jq. Plugins and the JCasC
 # configuration are baked in, so a fresh container comes up with the `ironpath` pipeline job.
