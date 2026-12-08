@@ -1,0 +1,297 @@
+Started by user admin
+Obtained Jenkinsfile from git https://github.com/BEL41K/IronPath.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/ironpath
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] ansiColor
+[Pipeline] {
+[2026-12-08T01:40:53.944Z] 
+[Pipeline] timeout
+[2026-12-08T01:40:53.986Z] Timeout set to expire in 30 min
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+[2026-12-08T01:40:54.164Z] Selected Git installation does not exist. Using Default
+[2026-12-08T01:40:54.164Z] The recommended git tool is: NONE
+[2026-12-08T01:40:54.164Z] No credentials specified
+[2026-12-08T01:40:54.165Z] Cloning the remote Git repository
+[2026-12-08T01:40:54.167Z] Cloning repository https://github.com/BEL41K/IronPath.git
+[2026-12-08T01:40:54.168Z]  > git init /var/jenkins_home/workspace/ironpath # timeout=10
+[2026-12-08T01:40:54.219Z] Fetching upstream changes from https://github.com/BEL41K/IronPath.git
+[2026-12-08T01:40:54.220Z]  > git --version # timeout=10
+[2026-12-08T01:40:54.227Z]  > git --version # 'git version 2.47.3'
+[2026-12-08T01:40:54.227Z]  > git fetch --tags --force --progress -- https://github.com/BEL41K/IronPath.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-08T01:41:28.281Z]  > git config remote.origin.url https://github.com/BEL41K/IronPath.git # timeout=10
+[2026-12-08T01:41:28.289Z]  > git config --add remote.origin.fetch +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-08T01:41:28.299Z] Avoid second fetch
+[2026-12-08T01:41:28.302Z]  > git rev-parse refs/remotes/origin/main^{commit} # timeout=10
+[2026-12-08T01:41:28.311Z] Checking out Revision eca86a1979c9be6fba49232a9fb8c202dfa17db5 (refs/remotes/origin/main)
+[2026-12-08T01:41:28.313Z]  > git config core.sparsecheckout # timeout=10
+[2026-12-08T01:41:28.323Z]  > git checkout -f eca86a1979c9be6fba49232a9fb8c202dfa17db5 # timeout=10
+[2026-12-08T01:41:28.471Z] Commit message: "fix(infra): make CI deploys reliable: subgraph timeout, preStop drain, build retries"
+[2026-12-08T01:41:28.473Z] First time build. Skipping changelog.
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+[2026-12-08T01:41:28.866Z] + git rev-parse --short=7 HEAD
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] sh
+[2026-12-08T01:41:29.216Z] + git log -1 --format=%h %an %s
+[2026-12-08T01:41:29.216Z] eca86a1 Tim fix(infra): make CI deploys reliable: subgraph timeout, preStop drain, build retries
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Install)
+[Pipeline] sh
+[2026-12-08T01:41:29.588Z] + node --version
+[2026-12-08T01:41:29.588Z] v22.23.5
+[2026-12-08T01:41:29.588Z] + npm --version
+[2026-12-08T01:41:29.839Z] 10.9.9
+[Pipeline] sh
+[2026-12-08T01:41:30.121Z] + npm ci --no-audit --no-fund
+[2026-12-08T01:41:40.004Z] npm warn deprecated node-abort-controller@3.1.1: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+[2026-12-08T01:41:40.921Z] npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+[2026-12-08T01:41:41.833Z] npm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+[2026-12-08T01:41:42.084Z] npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+[2026-12-08T01:41:45.315Z] npm warn deprecated @opentelemetry/sdk-trace-base@1.30.1: Use @opentelemetry/sdk-trace package
+[2026-12-08T01:41:53.344Z] 
+[2026-12-08T01:41:53.344Z] added 1311 packages in 22s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Lint)
+[Pipeline] sh
+[2026-12-08T01:41:53.869Z] + npm run lint
+[2026-12-08T01:41:53.869Z] 
+[2026-12-08T01:41:53.869Z] > ironpath@0.1.0 lint
+[2026-12-08T01:41:53.869Z] > eslint .
+[2026-12-08T01:41:53.869Z] 
+[Pipeline] sh
+[2026-12-08T01:42:00.637Z] + npm run format:check
+[2026-12-08T01:42:00.637Z] 
+[2026-12-08T01:42:00.637Z] > ironpath@0.1.0 format:check
+[2026-12-08T01:42:00.637Z] > prettier --check .
+[2026-12-08T01:42:00.637Z] 
+[2026-12-08T01:42:00.637Z] Checking formatting...
+[2026-12-08T01:42:03.122Z] All matched files use Prettier code style!
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Unit tests)
+[Pipeline] sh
+[2026-12-08T01:42:03.550Z] + npm run build -w packages/shared
+[2026-12-08T01:42:03.550Z] 
+[2026-12-08T01:42:03.550Z] > @ironpath/shared@0.1.0 build
+[2026-12-08T01:42:03.550Z] > tsc -p tsconfig.build.json
+[2026-12-08T01:42:03.550Z] 
+[Pipeline] sh
+[2026-12-08T01:42:05.177Z] + npm test
+[2026-12-08T01:42:05.177Z] 
+[2026-12-08T01:42:05.177Z] > ironpath@0.1.0 test
+[2026-12-08T01:42:05.177Z] > npm run test --workspaces --if-present
+[2026-12-08T01:42:05.177Z] 
+[2026-12-08T01:42:05.177Z] 
+[2026-12-08T01:42:05.177Z] > @ironpath/stats-service@0.1.0 test
+[2026-12-08T01:42:05.177Z] > jest --coverage
+[2026-12-08T01:42:05.177Z] 
+[2026-12-08T01:42:07.039Z]  PASS  src/stats/domain/one-rep-max.spec.ts
+[2026-12-08T01:42:07.039Z]  PASS  src/stats/domain/weeks.spec.ts
+[2026-12-08T01:42:07.039Z]  PASS  src/stats/domain/series.spec.ts
+[2026-12-08T01:42:07.290Z]  PASS  src/stats/domain/records.spec.ts
+[2026-12-08T01:42:07.290Z]  PASS  src/stats/domain/streaks.spec.ts
+[2026-12-08T01:42:08.203Z] ----------------|---------|----------|---------|---------|-------------------
+[2026-12-08T01:42:08.203Z] File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+[2026-12-08T01:42:08.203Z] ----------------|---------|----------|---------|---------|-------------------
+[2026-12-08T01:42:08.203Z] All files       |     100 |      100 |     100 |     100 |                   
+[2026-12-08T01:42:08.203Z]  facts.ts       |     100 |      100 |     100 |     100 |                   
+[2026-12-08T01:42:08.203Z]  one-rep-max.ts |     100 |      100 |     100 |     100 |                   
+[2026-12-08T01:42:08.203Z]  records.ts     |     100 |      100 |     100 |     100 |                   
+[2026-12-08T01:42:08.203Z]  series.ts      |     100 |      100 |     100 |     100 |                   
+[2026-12-08T01:42:08.203Z]  streaks.ts     |     100 |      100 |     100 |     100 |                   
+[2026-12-08T01:42:08.203Z]  weeks.ts       |     100 |      100 |     100 |     100 |                   
+[2026-12-08T01:42:08.203Z] ----------------|---------|----------|---------|---------|-------------------
+[2026-12-08T01:42:08.203Z] 
+[2026-12-08T01:42:08.203Z] =============================== Coverage summary ===============================
+[2026-12-08T01:42:08.203Z] Statements   : 100% ( 137/137 )
+[2026-12-08T01:42:08.203Z] Branches     : 100% ( 56/56 )
+[2026-12-08T01:42:08.203Z] Functions    : 100% ( 40/40 )
+[2026-12-08T01:42:08.203Z] Lines        : 100% ( 118/118 )
+[2026-12-08T01:42:08.203Z] ================================================================================
+[2026-12-08T01:42:08.203Z] 
+[2026-12-08T01:42:08.203Z] Test Suites: 5 passed, 5 total
+[2026-12-08T01:42:08.203Z] Tests:       38 passed, 38 total
+[2026-12-08T01:42:08.203Z] Snapshots:   0 total
+[2026-12-08T01:42:08.203Z] Time:        2.386 s
+[2026-12-08T01:42:08.203Z] Ran all test suites.
+[2026-12-08T01:42:08.203Z] 
+[2026-12-08T01:42:08.203Z] > @ironpath/training-service@0.1.0 test
+[2026-12-08T01:42:08.203Z] > jest --coverage
+[2026-12-08T01:42:08.203Z] 
+[2026-12-08T01:42:10.067Z]  PASS  src/sessions/domain/session.spec.ts
+[2026-12-08T01:42:10.067Z]  PASS  src/outbox/domain/outbox.spec.ts
+[2026-12-08T01:42:11.412Z]  PASS  src/catalog/lru-cache.spec.ts
+[2026-12-08T01:42:11.964Z] -----------------|---------|----------|---------|---------|---------------------
+[2026-12-08T01:42:11.964Z] File             | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s   
+[2026-12-08T01:42:11.964Z] -----------------|---------|----------|---------|---------|---------------------
+[2026-12-08T01:42:11.964Z] All files        |   62.01 |    42.55 |   47.82 |   68.57 |                     
+[2026-12-08T01:42:11.964Z]  catalog         |     100 |      100 |     100 |     100 |                     
+[2026-12-08T01:42:11.964Z]   lru-cache.ts   |     100 |      100 |     100 |     100 |                     
+[2026-12-08T01:42:11.964Z]  outbox/domain   |     100 |      100 |     100 |     100 |                     
+[2026-12-08T01:42:11.964Z]   outbox.ts      |     100 |      100 |     100 |     100 |                     
+[2026-12-08T01:42:11.964Z]  plans/domain    |      50 |        0 |       0 |      60 |                     
+[2026-12-08T01:42:11.964Z]   plan.ts        |      50 |        0 |       0 |      60 | 36,48               
+[2026-12-08T01:42:11.964Z]  schedule/domain |       0 |        0 |       0 |       0 |                     
+[2026-12-08T01:42:11.964Z]   schedule.ts    |       0 |        0 |       0 |       0 | 15-23               
+[2026-12-08T01:42:11.964Z]  sessions/domain |   40.57 |    19.04 |   35.48 |   48.07 |                     
+[2026-12-08T01:42:11.964Z]   session.ts     |   40.57 |    19.04 |   35.48 |   48.07 | ...,119-130,134-138 
+[2026-12-08T01:42:11.964Z] -----------------|---------|----------|---------|---------|---------------------
+[2026-12-08T01:42:11.964Z] 
+[2026-12-08T01:42:11.964Z] =============================== Coverage summary ===============================
+[2026-12-08T01:42:11.964Z] Statements   : 62.01% ( 80/129 )
+[2026-12-08T01:42:11.964Z] Branches     : 42.55% ( 20/47 )
+[2026-12-08T01:42:11.964Z] Functions    : 47.82% ( 22/46 )
+[2026-12-08T01:42:11.964Z] Lines        : 68.57% ( 72/105 )
+[2026-12-08T01:42:11.964Z] ================================================================================
+[2026-12-08T01:42:11.964Z] 
+[2026-12-08T01:42:11.964Z] Test Suites: 3 passed, 3 total
+[2026-12-08T01:42:11.964Z] Tests:       17 passed, 17 total
+[2026-12-08T01:42:11.964Z] Snapshots:   0 total
+[2026-12-08T01:42:11.964Z] Time:        3.534 s
+[2026-12-08T01:42:11.964Z] Ran all test suites.
+Post stage
+[Pipeline] junit
+[2026-12-08T01:42:12.238Z] Recording test results
+[2026-12-08T01:42:12.486Z] [Checks API] No suitable checks publisher found.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build images)
+[Pipeline] sh
+[2026-12-08T01:42:12.892Z] + PARALLEL=1 scripts/build-images.sh
+[2026-12-08T01:43:34.148Z] built ironpath/gateway:eca86a1
+[2026-12-08T01:44:41.759Z] built ironpath/auth-service:eca86a1
+[2026-12-08T01:44:41.761Z] built ironpath/stats-service:eca86a1
+[2026-12-08T01:44:41.761Z] built ironpath/training-service:eca86a1
+[2026-12-08T01:44:41.761Z] built ironpath/catalog-service:eca86a1
+[2026-12-08T01:44:41.761Z] built ironpath/web:eca86a1
+[2026-12-08T01:44:41.761Z] all images tagged eca86a1 in 148 s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Load into kind)
+[Pipeline] sh
+[2026-12-08T01:44:42.335Z] + SKIP_INFRA_IMAGES=1 scripts/k8s-load-images.sh
+[2026-12-08T01:44:57.113Z] loaded ironpath/gateway:eca86a1
+[2026-12-08T01:45:09.224Z] loaded ironpath/auth-service:eca86a1
+[2026-12-08T01:45:19.107Z] loaded ironpath/catalog-service:eca86a1
+[2026-12-08T01:45:31.229Z] loaded ironpath/training-service:eca86a1
+[2026-12-08T01:45:46.012Z] loaded ironpath/stats-service:eca86a1
+[2026-12-08T01:45:46.265Z] loaded ironpath/web:eca86a1
+[2026-12-08T01:45:46.265Z] loaded 6 images (linux/amd64) into kind/ironpath in 64 s
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Deploy)
+[Pipeline] sh
+[2026-12-08T01:45:46.765Z] + scripts/k8s-deploy.sh
+[2026-12-08T01:45:47.018Z] namespace/ironpath unchanged
+[2026-12-08T01:45:47.268Z] configmap/ironpath-config unchanged
+[2026-12-08T01:45:47.269Z] service/auth-service unchanged
+[2026-12-08T01:45:47.269Z] service/catalog-service unchanged
+[2026-12-08T01:45:47.269Z] service/gateway unchanged
+[2026-12-08T01:45:47.269Z] service/mongo unchanged
+[2026-12-08T01:45:47.520Z] service/rabbitmq unchanged
+[2026-12-08T01:45:47.520Z] service/rabbitmq-ui unchanged
+[2026-12-08T01:45:47.520Z] service/stats-service unchanged
+[2026-12-08T01:45:47.520Z] service/training-service unchanged
+[2026-12-08T01:45:47.771Z] service/web unchanged
+[2026-12-08T01:45:47.772Z] deployment.apps/auth-service configured
+[2026-12-08T01:45:47.772Z] deployment.apps/catalog-service configured
+[2026-12-08T01:45:47.772Z] deployment.apps/gateway configured
+[2026-12-08T01:45:47.772Z] deployment.apps/stats-service configured
+[2026-12-08T01:45:48.023Z] deployment.apps/training-service configured
+[2026-12-08T01:45:48.023Z] deployment.apps/web configured
+[2026-12-08T01:45:48.275Z] statefulset.apps/mongo configured
+[2026-12-08T01:45:48.275Z] statefulset.apps/rabbitmq configured
+[2026-12-08T01:45:48.275Z] horizontalpodautoscaler.autoscaling/gateway unchanged
+[2026-12-08T01:45:48.527Z] partitioned roll out complete: 1 new pods have been updated...
+[2026-12-08T01:45:48.527Z] partitioned roll out complete: 1 new pods have been updated...
+[2026-12-08T01:45:48.778Z] Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:45:55.266Z] Waiting for deployment spec update to be observed...
+[2026-12-08T01:45:55.266Z] Waiting for deployment "gateway" rollout to finish: 1 out of 2 new replicas have been updated...
+[2026-12-08T01:45:55.517Z] Waiting for deployment "gateway" rollout to finish: 1 out of 2 new replicas have been updated...
+[2026-12-08T01:45:55.517Z] Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:45:58.003Z] Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:46:00.489Z] Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:46:04.831Z] Waiting for deployment "gateway" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:46:05.088Z] deployment "gateway" successfully rolled out
+[2026-12-08T01:46:05.088Z] deployment "auth-service" successfully rolled out
+[2026-12-08T01:46:05.088Z] deployment "catalog-service" successfully rolled out
+[2026-12-08T01:46:05.334Z] Waiting for deployment "training-service" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:46:06.249Z] Waiting for deployment "training-service" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:46:10.378Z] Waiting for deployment "training-service" rollout to finish: 1 old replicas are pending termination...
+[2026-12-08T01:46:10.378Z] deployment "training-service" successfully rolled out
+[2026-12-08T01:46:10.378Z] deployment "stats-service" successfully rolled out
+[2026-12-08T01:46:10.378Z] deployment "web" successfully rolled out
+[2026-12-08T01:46:10.378Z] deployed tag eca86a1 in 24 s
+[Pipeline] sh
+[2026-12-08T01:46:10.736Z] + kubectl -n ironpath get deployments -o wide
+[2026-12-08T01:46:10.736Z] NAME               READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS         IMAGES                              SELECTOR
+[2026-12-08T01:46:10.736Z] auth-service       1/1     1            1           80m   auth-service       ironpath/auth-service:eca86a1       app=auth-service
+[2026-12-08T01:46:10.736Z] catalog-service    1/1     1            1           80m   catalog-service    ironpath/catalog-service:eca86a1    app=catalog-service
+[2026-12-08T01:46:10.736Z] gateway            2/2     2            2           80m   gateway            ironpath/gateway:eca86a1            app=gateway
+[2026-12-08T01:46:10.736Z] stats-service      1/1     1            1           80m   stats-service      ironpath/stats-service:eca86a1      app=stats-service
+[2026-12-08T01:46:10.736Z] training-service   2/2     2            2           80m   training-service   ironpath/training-service:eca86a1   app=training-service
+[2026-12-08T01:46:10.736Z] web                1/1     1            1           80m   web                ironpath/web:eca86a1                app=web
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Smoke)
+[Pipeline] sh
+[2026-12-08T01:46:11.290Z] + scripts/smoke.sh kind http://ironpath-control-plane:30080
+[2026-12-08T01:46:11.290Z] target: http://ironpath-control-plane:30080/graphql
+[2026-12-08T01:46:11.542Z] PASS  register smoke-17966943717989@test.ironpath
+[2026-12-08T01:46:11.793Z] PASS  login → JWT
+[2026-12-08T01:46:11.793Z] PASS  exercises: 2 chest/barbell
+[2026-12-08T01:46:11.793Z] PASS  createPlan
+[2026-12-08T01:46:12.044Z] PASS  startSession from plan
+[2026-12-08T01:46:12.044Z] PASS  logSet ×3 (5×100, 5×105, 5×110)
+[2026-12-08T01:46:12.044Z] PASS  completeSession
+[2026-12-08T01:46:12.295Z] PASS  НФТ-02 statsOverview updated 317 ms after completeSession (limit 3000 ms)
+[2026-12-08T01:46:12.546Z] PASS  newRecords: ["EST_1RM=128.5","MAX_WEIGHT=110","SESSION_VOLUME=1575"]
+[2026-12-08T01:46:12.547Z] PASS  НФТ-03 forged x-user-id without token → UNAUTHENTICATED
+[2026-12-08T01:46:12.547Z] RESULT: PASSED in 1298 ms
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Load test)
+Stage "Load test" skipped due to when conditional
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] archiveArtifacts
+[2026-12-08T01:46:13.666Z] Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timeout
+[Pipeline] }
+[2026-12-08T01:46:13.886Z] 
+[Pipeline] // ansiColor
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

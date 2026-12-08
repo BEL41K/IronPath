@@ -37,6 +37,9 @@
 | Базовые образы | node:22-alpine / nginx:stable-alpine | Node 22.23.5 / nginx 1.30.8 | рантайм сервисов / web |
 | Кластер | kindest/node (Kubernetes) / containerd | v1.37.0 / 2.3.4 | 2 узла: control-plane + worker |
 | Метрики | metrics-server | v0.9.1 | `kubectl top`, HPA gateway |
+| CI/CD | Jenkins LTS (`jenkins/jenkins:lts-jdk21`) / JDK | 2.580.3 / 21.0.13 | пайплайн `Jenkinsfile`, контроллер в Docker (:8081) |
+| Плагины Jenkins | configuration-as-code / job-dsl / workflow-aggregator / git / junit / pipeline-stage-view | 2154.v69dc… / 3759.v91c1… / 608.v6737… / 5.11.0 / 1458.1460… / 2.41 | JCasC, джоба из кода, Pipeline, отчёт тестов |
+| Нагрузочные тесты | k6 (`grafana/k6:2.4.0`) | 2.4.0 | `tests/load/k6-read.js`, этап «Load test» |
 
 Лицензии (проверено по `node_modules/*/package.json`): `@apollo/gateway` — **Elastic-2.0**
 (не OSI-лицензия: запрещает предоставлять gateway как управляемый сервис третьим лицам; для учебного
@@ -128,6 +131,13 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
   events **9/9**, НФТ-02 p95 **117 мс**, seed — успешно; RabbitMQ UI `:15672` (3.13.7).
   `kubectl get hpa` → `cpu: 64%/70%`, `ScalingActive=True`. Потребление: worker 769m CPU / 1873 МиБ,
   поды сервисов 73–92 МиБ (`docs/testing/phase4-kind-*.txt`).
+- Фаза 5, Jenkins, сборка `ironpath #2` (коммит `eca86a1`, лог — `docs/testing/phase5-jenkins-build-2.txt`):
+  **SUCCESS за 6 мин 24 с** (цель НФТ-08 ≤ 10 мин). Этапы: Checkout 35 с, Install 24 с, Lint 10 с, Unit tests 9 с
+  (JUnit **55/55**: stats 38, training 17), Build images 149 с (6 образов параллельно, тег `eca86a1`),
+  Load into kind 64 с, Deploy 24 с, Smoke 2 с. Smoke через `http://ironpath-control-plane:30080`: PASS за 1298 мс,
+  НФТ-02 — статистика обновилась через **317 мс** после `completeSession`, `newRecords` = 1ПМ 128,5 / 110 кг /
+  объём 1575 кг. После сборки все 6 Deployment — образы `ironpath/*:eca86a1`, 10 подов Ready, 0 рестартов.
+- Smoke-скрипт (`scripts/smoke.sh`) с хоста: kind `:8080` и Compose `:3000` — PASS (`docs/testing/smoke-{kind,compose}.txt`).
 
 ## 6. Рисунки (диаграммы и скриншоты)
 
@@ -155,6 +165,8 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 | `make k8s-up` | kind-кластер → образы → загрузка в узлы → Secret из `.env` → metrics-server → деплой; web http://localhost:8080, RabbitMQ UI :15672 |
 | `make k8s-deploy` / `make k8s-down` | повторный деплой с тегом `TAG` / удаление кластера |
 | `make seed` | демо-данные через gateway (`GATEWAY_URL`) |
+| `make jenkins-up` / `make jenkins-down` | Jenkins на http://localhost:8081 (JCasC, джоба `ironpath`, опрос GitHub раз в 2 мин); нужен поднятый kind |
+| `make smoke` / `make load-test` | smoke-сценарий и k6 против стенда `STAND=kind` (по умолчанию) или `STAND=compose` |
 
 ## 8. Ограничения и направления развития
 
@@ -273,3 +285,16 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
   Цифры — §5.
 - Compose и kind работают одновременно (RabbitMQ UI Compose перенесён на :15673).
 
+### Фаза 5 — CI/CD в Jenkins (2026-12-08) ✅
+- `infra/jenkins/`: образ (Jenkins LTS 2.580.3 + docker CLI, Node 22, kubectl, kind, jq), `plugins.txt`, `casc.yaml`
+  (пользователь из `.env`, джоба `ironpath` через job-dsl, `pollSCM H/2`), `docker-compose.yml` (docker.sock,
+  сеть `kind`, внутренний kubeconfig). `make jenkins-up` поднимает стенд без ручной настройки.
+- `Jenkinsfile`: Checkout → Install → Lint → Unit tests (JUnit) → Build images (тег = короткий sha) → Load into kind →
+  Deploy → Smoke → Load test (параметр `RUN_LOAD_TEST`); артефакты — `docs/testing/**`.
+- `scripts/smoke.sh` (сценарий §10.3 на curl + jq), `scripts/load-test.sh` + `tests/load/k6-read.js` (k6 2.4.0).
+- Перед первым пушем все шаги прогнаны внутри контейнера Jenkins; найдено и исправлено: сборки падали на запросе
+  фронтенда Dockerfile из Docker Hub, gateway при rollout зависал на 133 с на IP удалённого пода (→ таймаут 10 с на
+  подграфы, `preStop`), деплой сбрасывал HPA (§9).
+- Критерии §12 проверены: сборка `#2` зелёная от checkout до smoke за 6 мин 24 с, в кластере образы с тегом
+  `eca86a1` этого коммита (§5). Сборка `#1` упала до пуша (в `main` ещё не было Jenkinsfile) и не записала ревизию —
+  опрос SCM у pipeline-джобы ожил только после ручного запуска `#2`.
