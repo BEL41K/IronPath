@@ -45,8 +45,8 @@ spec:
             - name: JWT_SECRET
               valueFrom: { secretKeyRef: { name: ironpath-secrets, key: JWT_SECRET } }
           resources:
-            requests: { cpu: 50m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 384Mi }
+            requests: { cpu: 200m, memory: 128Mi }
+            limits: { cpu: '1', memory: 384Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

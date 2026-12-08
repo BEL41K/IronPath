@@ -1,0 +1,48 @@
+
+
+  █ THRESHOLDS 
+
+    graphql_errors
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_req_duration
+    ✓ 'p(95)<300' p(95)=283.8ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 20721   344.059091/s
+    checks_succeeded...: 100.00% 20721 out of 20721
+    checks_failed......: 0.00%   0 out of 20721
+
+    ✓ login: 200 without errors
+    ✓ personalRecords: 200 without errors
+    ✓ exercises: 200 without errors
+    ✓ exerciseProgress: 200 without errors
+    ✓ statsOverview: 200 without errors
+    ✓ mySessions: 200 without errors
+
+    CUSTOM
+    graphql_errors.................: 0.00%  0 out of 20721
+
+    HTTP
+    http_req_duration..............: avg=144.55ms min=5.05ms med=154.92ms p(90)=243.54ms p(95)=283.8ms  p(99)=471.4ms max=3.94s
+      { expected_response:true }...: avg=144.55ms min=5.05ms med=154.92ms p(90)=243.54ms p(95)=283.8ms  p(99)=471.4ms max=3.94s
+    http_req_failed................: 0.00%  0 out of 20721
+    http_reqs......................: 20721  344.059091/s
+
+    EXECUTION
+    iteration_duration.............: avg=144.81ms min=5.17ms med=155.26ms p(90)=243.74ms p(95)=284.04ms p(99)=471.7ms max=3.94s
+    iterations.....................: 20719  344.025882/s
+    vus............................: 50     min=50         max=50
+    vus_max........................: 50     min=50         max=50
+
+    NETWORK
+    data_received..................: 21 MB  353 kB/s
+    data_sent......................: 8.9 MB 147 kB/s
+
+
+

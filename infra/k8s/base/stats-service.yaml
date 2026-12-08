@@ -51,8 +51,8 @@ spec:
             - name: RABBITMQ_PASSWORD
               valueFrom: { secretKeyRef: { name: ironpath-secrets, key: RABBITMQ_PASSWORD } }
           resources:
-            requests: { cpu: 50m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 384Mi }
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: '1', memory: 384Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

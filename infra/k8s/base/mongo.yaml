@@ -43,7 +43,8 @@ spec:
               valueFrom: { secretKeyRef: { name: ironpath-secrets, key: MONGO_ROOT_PASSWORD } }
           resources:
             requests: { cpu: 100m, memory: 256Mi }
-            limits: { cpu: '1', memory: 1Gi }
+            # All four services share this instance; with 1 CPU it was throttled under the k6 load.
+            limits: { cpu: '2', memory: 1Gi }
           readinessProbe:
             exec:
               command: ['mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]

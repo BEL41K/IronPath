@@ -41,9 +41,13 @@ spec:
           env:
             - name: GATEWAY_UPSTREAM
               value: http://gateway:4000
+            # nginx would start a worker per host CPU (8) inside a 1-CPU cgroup and get throttled; the image's
+            # entrypoint sizes worker_processes from the cgroup CPU limit instead.
+            - name: NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE
+              value: '1'
           resources:
-            requests: { cpu: 50m, memory: 32Mi }
-            limits: { cpu: 500m, memory: 128Mi }
+            requests: { cpu: 100m, memory: 32Mi }
+            limits: { cpu: '1', memory: 128Mi }
           # Keep serving while the pod leaves the Service endpoints, SIGTERM comes after (no 502 on rollout).
           lifecycle:
             preStop:
