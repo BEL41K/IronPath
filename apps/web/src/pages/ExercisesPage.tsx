@@ -1,5 +1,5 @@
-import { Dumbbell, Loader2, Plus, Search, SearchX, Trash2, Trophy } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { ChevronRight, Dumbbell, Loader2, Plus, Search, SearchX, Trash2, Trophy } from 'lucide-react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { ProgressLineChart } from '@/components/charts/ProgressLineChart';
 import { EmptyState, ErrorState, PageHeader } from '@/components/common';
 import { Chip } from '@/components/ExercisePicker';
@@ -32,12 +32,19 @@ import {
   MUSCLE_LABEL,
   RECORD_LABEL,
 } from '@/lib/labels';
+import { cn } from '@/lib/utils';
+
+const GROUP_TINTS = ['bg-tint-orange', 'bg-tint-blue', 'bg-tint-green', 'bg-tint-violet'] as const;
 
 /** /exercises — catalog (View). */
 export default function ExercisesPage() {
   const b = useExercisesBrowser();
   const [createOpen, setCreateOpen] = useState(false);
   const selected = b.selected;
+  const groups = MUSCLE_GROUPS.map((group) => ({
+    group,
+    items: b.exercises.filter((e) => e.muscleGroup === group),
+  })).filter((g) => g.items.length > 0);
 
   return (
     <div>
@@ -52,92 +59,114 @@ export default function ExercisesPage() {
         }
       />
 
-      <div className="space-y-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={b.search}
-            onChange={(e) => b.setSearch(e.target.value)}
-            placeholder="Поиск по названию"
-            className="pl-9"
-            aria-label="Поиск по названию"
-          />
-        </div>
-        <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-          <Chip active={b.muscleGroup === null} onClick={() => b.setMuscleGroup(null)}>
-            Все мышцы
-          </Chip>
-          {MUSCLE_GROUPS.map((g) => (
-            <Chip
-              key={g}
-              active={b.muscleGroup === g}
-              onClick={() => b.setMuscleGroup(b.muscleGroup === g ? null : g)}
-            >
-              {MUSCLE_LABEL[g]}
-            </Chip>
-          ))}
-        </div>
-        <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-          <Chip active={b.equipment === null} onClick={() => b.setEquipment(null)}>
-            Любое оборудование
-          </Chip>
-          {EQUIPMENT.map((eq) => (
-            <Chip
-              key={eq}
-              active={b.equipment === eq}
-              onClick={() => b.setEquipment(b.equipment === eq ? null : eq)}
-            >
-              {EQUIPMENT_LABEL[eq]}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-5">
-        {b.loading ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 9 }, (_, i) => (
-              <Skeleton key={i} className="h-24 rounded-3xl" />
-            ))}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6">
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-8 lg:space-y-5 lg:rounded-3xl lg:border lg:border-border/70 lg:bg-card lg:p-5 lg:shadow-card">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={b.search}
+              onChange={(e) => b.setSearch(e.target.value)}
+              placeholder="Поиск по названию"
+              className="pl-10"
+              aria-label="Поиск по названию"
+            />
           </div>
-        ) : b.error && b.exercises.length === 0 ? (
-          <ErrorState message={errorMessage(b.error)} onRetry={b.refetch} />
-        ) : b.exercises.length === 0 ? (
-          <EmptyState
-            icon={SearchX}
-            title="Ничего не найдено"
-            description="Измените запрос или фильтры — или создайте своё упражнение."
-            action={
-              <Button variant="outline" onClick={b.resetFilters}>
-                Сбросить фильтры
-              </Button>
-            }
-          />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {b.exercises.map((exercise) => (
-              <button
-                key={exercise.id}
-                type="button"
-                className="text-left"
-                onClick={() => b.select(exercise)}
+          <FilterGroup title="Группа мышц">
+            <Chip active={b.muscleGroup === null} onClick={() => b.setMuscleGroup(null)}>
+              Все мышцы
+            </Chip>
+            {MUSCLE_GROUPS.map((g) => (
+              <Chip
+                key={g}
+                active={b.muscleGroup === g}
+                onClick={() => b.setMuscleGroup(b.muscleGroup === g ? null : g)}
               >
-                <Card className="h-full gap-2 px-4 py-4 transition-colors hover:border-primary/40">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold">{exercise.name}</span>
-                    {exercise.isCustom && <Badge variant="secondary">своё</Badge>}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="outline">{MUSCLE_LABEL[exercise.muscleGroup]}</Badge>
-                    <Badge variant="outline" className="text-muted-foreground">
-                      {EQUIPMENT_LABEL[exercise.equipment]}
-                    </Badge>
-                  </div>
-                </Card>
-              </button>
+                {MUSCLE_LABEL[g]}
+              </Chip>
             ))}
-          </div>
-        )}
+          </FilterGroup>
+          <FilterGroup title="Оборудование">
+            <Chip active={b.equipment === null} onClick={() => b.setEquipment(null)}>
+              Любое
+            </Chip>
+            {EQUIPMENT.map((eq) => (
+              <Chip
+                key={eq}
+                active={b.equipment === eq}
+                onClick={() => b.setEquipment(b.equipment === eq ? null : eq)}
+              >
+                {EQUIPMENT_LABEL[eq]}
+              </Chip>
+            ))}
+          </FilterGroup>
+          {!b.loading && b.exercises.length > 0 && (
+            <p className="hidden text-sm text-muted-foreground lg:block">
+              Найдено:{' '}
+              <span className="font-display font-extrabold text-foreground">{b.exercises.length}</span>
+            </p>
+          )}
+        </aside>
+
+        <div className="min-w-0">
+          {b.loading ? (
+            <div className="grid gap-5 md:grid-cols-2">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-72 rounded-3xl" />
+              ))}
+            </div>
+          ) : b.error && b.exercises.length === 0 ? (
+            <ErrorState message={errorMessage(b.error)} onRetry={b.refetch} />
+          ) : b.exercises.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title="Ничего не найдено"
+              description="Измените запрос или фильтры — или создайте своё упражнение."
+              action={
+                <Button variant="outline" onClick={b.resetFilters}>
+                  Сбросить фильтры
+                </Button>
+              }
+            />
+          ) : (
+            <div className="columns-1 gap-5 md:columns-2 2xl:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid">
+              {groups.map(({ group, items }, i) => (
+                <Card key={group} className="gap-0 overflow-hidden py-0">
+                  <div
+                    className={cn(
+                      'flex items-center justify-between gap-3 px-5 py-4',
+                      GROUP_TINTS[i % GROUP_TINTS.length],
+                    )}
+                  >
+                    <h2 className="text-xl font-extrabold">{MUSCLE_LABEL[group]}</h2>
+                    <span className="rounded-full bg-card/80 px-2.5 py-0.5 font-display text-sm font-extrabold">
+                      {items.length}
+                    </span>
+                  </div>
+                  <ul className="divide-y divide-border/70">
+                    {items.map((exercise) => (
+                      <li key={exercise.id}>
+                        <button
+                          type="button"
+                          onClick={() => b.select(exercise)}
+                          className="group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted/60"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-semibold">{exercise.name}</span>
+                            <span className="block text-sm text-muted-foreground">
+                              {EQUIPMENT_LABEL[exercise.equipment]}
+                            </span>
+                          </span>
+                          {exercise.isCustom && <Badge variant="secondary">своё</Badge>}
+                          <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       <Sheet open={selected !== null} onOpenChange={(open) => !open && b.select(null)}>
@@ -233,6 +262,19 @@ export default function ExercisesPage() {
         }}
       />
     </div>
+  );
+}
+
+function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2.5 hidden text-sm font-bold tracking-wide text-muted-foreground uppercase lg:block">
+        {title}
+      </h2>
+      <div className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+        {children}
+      </div>
+    </section>
   );
 }
 

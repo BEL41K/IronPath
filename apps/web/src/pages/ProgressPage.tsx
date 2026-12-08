@@ -8,11 +8,42 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useProgress } from '@/hooks/useProgress';
 import { errorMessage } from '@/lib/errors';
 import { formatDate, formatRecordValue, formatVolume } from '@/lib/format';
+import type { RecordType } from '@/generated/graphql';
 import { RECORD_LABEL } from '@/lib/labels';
+
+const RECORD_ORDER: readonly RecordType[] = ['EST_1RM', 'MAX_WEIGHT', 'MAX_REPS', 'SESSION_VOLUME'];
+
+type ProgressRecord = ReturnType<typeof useProgress>['records'][number];
+
+/** One entry per exercise with its records in a fixed order, alphabetical by exercise name. */
+function groupRecords(records: readonly ProgressRecord[]) {
+  const byExercise = new Map<
+    string,
+    { id: string; name: string; latest: string; records: ProgressRecord[] }
+  >();
+  for (const r of records) {
+    const group = byExercise.get(r.exercise.id) ?? {
+      id: r.exercise.id,
+      name: r.exercise.name,
+      latest: r.achievedAt,
+      records: [],
+    };
+    group.records.push(r);
+    if (r.achievedAt > group.latest) group.latest = r.achievedAt;
+    byExercise.set(r.exercise.id, group);
+  }
+  return [...byExercise.values()]
+    .map((g) => ({
+      ...g,
+      records: g.records.sort((a, b) => RECORD_ORDER.indexOf(a.type) - RECORD_ORDER.indexOf(b.type)),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}
 
 /** /progress — statistics (View). */
 export default function ProgressPage() {
   const p = useProgress();
+  const recordGroups = groupRecords(p.records);
   const hasWeekly = p.weekly.some((w) => w.workouts > 0);
 
   if (p.error && !p.overview) return <ErrorState message={errorMessage(p.error)} onRetry={p.refetch} />;
@@ -147,39 +178,28 @@ export default function ProgressPage() {
               description="Они считаются автоматически после каждой тренировки."
             />
           ) : (
-            <div className="-mx-5 overflow-x-auto px-5">
-              <table className="w-full min-w-[20rem] text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="py-2 pr-2 font-medium">Упражнение</th>
-                    <th className="py-2 pr-2 font-medium">Тип</th>
-                    <th className="py-2 pr-2 text-right font-medium">Значение</th>
-                    <th className="hidden py-2 text-right font-medium sm:table-cell">Дата</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...p.records]
-                    .sort(
-                      (a, b) =>
-                        a.exercise.name.localeCompare(b.exercise.name, 'ru') || a.type.localeCompare(b.type),
-                    )
-                    .map((r) => (
-                      <tr key={`${r.exercise.id}:${r.type}`} className="border-b last:border-0">
-                        <td className="max-w-[9rem] truncate py-2 pr-2 font-medium sm:max-w-none">
-                          {r.exercise.name}
-                        </td>
-                        <td className="py-2 pr-2 text-muted-foreground">{RECORD_LABEL[r.type]}</td>
-                        <td className="py-2 pr-2 text-right font-display font-extrabold whitespace-nowrap">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {recordGroups.map((g) => (
+                <li key={g.id} className="rounded-2xl bg-muted px-4 py-3.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate text-base font-bold">{g.name}</span>
+                    <span className="shrink-0 text-sm text-muted-foreground">
+                      {formatDate(g.latest, 'd MMM')}
+                    </span>
+                  </div>
+                  <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+                    {g.records.map((r) => (
+                      <div key={r.type}>
+                        <dt className="text-xs text-muted-foreground">{RECORD_LABEL[r.type]}</dt>
+                        <dd className="font-display text-lg font-extrabold whitespace-nowrap">
                           {formatRecordValue(r.type, r.value, r.reps)}
-                        </td>
-                        <td className="hidden py-2 text-right whitespace-nowrap text-muted-foreground sm:table-cell">
-                          {formatDate(r.achievedAt, 'd MMM yyyy')}
-                        </td>
-                      </tr>
+                        </dd>
+                      </div>
                     ))}
-                </tbody>
-              </table>
-            </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
           )}
         </CardContent>
       </Card>

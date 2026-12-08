@@ -122,7 +122,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </Link>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pt-3 pb-36 md:px-10 md:pt-10 md:pb-12">{children}</main>
+      <main className="mx-auto w-full max-w-[96rem] px-4 pt-3 pb-36 md:px-10 md:pt-10 md:pb-12">
+        {children}
+      </main>
 
       {showBanner && (
         <Link

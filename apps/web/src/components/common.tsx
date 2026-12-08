@@ -89,6 +89,7 @@ export function StatCard({
   tone,
   accent = false,
   compact = false,
+  className,
 }: {
   label: string;
   value: ReactNode;
@@ -97,6 +98,7 @@ export function StatCard({
   tone?: StatTone;
   accent?: boolean;
   compact?: boolean;
+  className?: string;
 }) {
   const palette = TONE[tone ?? (accent ? 'orange' : 'blue')];
   return (
@@ -105,6 +107,7 @@ export function StatCard({
         'flex min-w-0 flex-col rounded-3xl',
         palette.tile,
         compact ? 'gap-1 p-4' : 'gap-1.5 p-4 sm:p-5',
+        className,
       )}
     >
       <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-2.5">

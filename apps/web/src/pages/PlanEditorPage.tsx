@@ -180,7 +180,7 @@ export function PlanEditorPage() {
       )}
 
       <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-64">
-        <div className="mx-auto flex max-w-6xl items-center justify-end gap-2 md:px-4">
+        <div className="mx-auto flex max-w-[96rem] items-center justify-end gap-2 md:px-4">
           {editor.dirty && (
             <span className="mr-auto text-sm text-muted-foreground">Есть несохранённые изменения</span>
           )}

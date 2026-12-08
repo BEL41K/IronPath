@@ -17,28 +17,40 @@ export function ProfilePage() {
   const { user, draft } = f;
 
   return (
-    <div className="mx-auto max-w-xl">
-      <PageHeader title="Профиль" />
+    <div className="max-w-5xl">
+      <PageHeader title="Профиль" description="Личные данные и цель тренировок" />
       {!user || !draft ? (
         <Skeleton className="h-96 w-full rounded-3xl" />
       ) : (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="flex-nowrap items-center justify-start gap-4">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/15 text-2xl font-bold text-primary">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
+          <div className="space-y-4">
+            <Card className="items-center gap-3 bg-tint-orange px-6 py-8 text-center">
+              <span className="flex size-24 items-center justify-center rounded-full bg-primary font-display text-5xl font-black text-primary-foreground">
                 {user.displayName.slice(0, 1).toUpperCase()}
               </span>
-              <div className="min-w-0">
-                <CardTitle className="truncate text-lg">{user.displayName}</CardTitle>
-                <CardDescription className="truncate">{user.email}</CardDescription>
-                <CardDescription className="text-xs">
-                  С нами с {formatDate(user.createdAt, 'd MMMM yyyy')}
-                </CardDescription>
+              <div className="min-w-0 max-w-full">
+                <CardTitle className="truncate text-2xl font-extrabold">{user.displayName}</CardTitle>
+                <CardDescription className="truncate text-base">{user.email}</CardDescription>
               </div>
-            </CardHeader>
-          </Card>
+              <span className="rounded-full bg-card/80 px-3 py-1 text-sm text-muted-foreground">
+                С нами с {formatDate(user.createdAt, 'd MMMM yyyy')}
+              </span>
+            </Card>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full text-destructive hover:text-destructive"
+              onClick={() => void f.signOut()}
+            >
+              <LogOut />
+              Выйти из аккаунта
+            </Button>
+          </div>
 
           <Card>
+            <CardHeader>
+              <CardTitle className="text-xl font-extrabold">Личные данные</CardTitle>
+            </CardHeader>
             <CardContent>
               <form
                 className="space-y-4"
@@ -108,16 +120,6 @@ export function ProfilePage() {
               </form>
             </CardContent>
           </Card>
-
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full text-destructive hover:text-destructive"
-            onClick={() => void f.signOut()}
-          >
-            <LogOut />
-            Выйти из аккаунта
-          </Button>
         </div>
       )}
     </div>
