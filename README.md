@@ -29,7 +29,8 @@
 
 Остальные диаграммы (C4, компоненты, последовательности, ER, модель данных Mongo, развёртывание, CI/CD) —
 в [docs/diagrams/png](docs/diagrams/png), исходники PlantUML рядом. DFD (`dfd-level0.drawio`,
-`dfd-level1.drawio`) редактируются в draw.io, их PNG экспортируются вручную. Решения — в
+`dfd-level1.drawio`) редактируются в draw.io, их PNG лежат там же, в `png/`; после правки в draw.io
+PNG нужно экспортировать заново. Решения — в
 [docs/adr](docs/adr).
 
 ## Стек

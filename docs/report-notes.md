@@ -212,8 +212,8 @@ LOC — `cloc` (образ `aldanial/cloc`, без `node_modules`, `dist`, `gene
 
 ## 6. Рисунки (диаграммы и скриншоты)
 
-Диаграммы — `docs/diagrams/*.puml` → `docs/diagrams/png/*.png` (`make diagrams`), DFD — `*.drawio`
-(PNG экспортируется вручную из draw.io). Скриншоты — `docs/screenshots/NN-*.png` (`make screenshots`,
+Диаграммы — `docs/diagrams/*.puml` → `docs/diagrams/png/*.png` (`make diagrams`), DFD — `*.drawio`,
+PNG рядом в `png/` (2×, отрисованы по той же геометрии; после правки в draw.io экспортировать заново). Скриншоты — `docs/screenshots/NN-*.png` (`make screenshots`,
 Playwright 1.65.2, Compose-стенд после `make seed`, светлая тема, 1440×900 и 390×844 @2x).
 
 | № | Файл | Подпись |
@@ -230,8 +230,8 @@ Playwright 1.65.2, Compose-стенд после `make seed`, светлая т�
 | 10 | `diagrams/png/data-model-mongo.png` | Рисунок 10 – Физическая документная модель данных MongoDB (разработано автором) |
 | 11 | `diagrams/png/deployment.png` | Рисунок 11 – Диаграмма развёртывания в kind (разработано автором) |
 | 12 | `diagrams/png/cicd-pipeline.png` | Рисунок 12 – Диаграмма деятельности конвейера CI/CD в Jenkins (разработано автором) |
-| 13 | `diagrams/dfd-level0.drawio` | Рисунок 13 – Контекстная диаграмма потоков данных (DFD, уровень 0) (разработано автором) |
-| 14 | `diagrams/dfd-level1.drawio` | Рисунок 14 – Диаграмма потоков данных первого уровня (DFD, уровень 1) (разработано автором) |
+| 13 | `diagrams/png/dfd-level0.png` | Рисунок 13 – Контекстная диаграмма потоков данных (DFD, уровень 0) (разработано автором) |
+| 14 | `diagrams/png/dfd-level1.png` | Рисунок 14 – Диаграмма потоков данных первого уровня (DFD, уровень 1) (разработано автором) |
 | 15 | `screenshots/01-dashboard.png` | Рисунок 15 – Главная страница (дашборд) демо-пользователя (разработано автором) |
 | 16 | `screenshots/02-exercises-panel.png` | Рисунок 16 – Каталог упражнений с панелью упражнения, рекордами и графиком прогресса (разработано автором) |
 | 17 | `screenshots/03-plans.png` | Рисунок 17 – Список планов тренировок (разработано автором) |
