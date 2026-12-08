@@ -22,7 +22,7 @@ LOAD_URL ?= http://host.docker.internal:8080
 endif
 JENKINS_COMPOSE := docker compose --env-file .env -f infra/jenkins/docker-compose.yml
 
-.PHONY: help env-check env install build lint format test seed infra-up infra-down dev dev-down images k8s-up k8s-deploy k8s-down jenkins-up jenkins-down smoke load-test test-integration resilience diagrams
+.PHONY: help env-check env install build lint format test seed infra-up infra-down dev dev-down images k8s-up k8s-deploy k8s-down jenkins-up jenkins-down smoke load-test test-integration resilience diagrams screenshots
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-14s %s\n", $$1, $$2}'
@@ -101,3 +101,6 @@ resilience: ## kind: stats-service outage + gateway pod deletion (SPEC §10.5), 
 
 diagrams: ## Render docs/diagrams/*.puml to docs/diagrams/png with PlantUML in Docker
 	MSYS_NO_PATHCONV=1 docker run --rm -v "$$(cygpath -m "$$PWD/docs/diagrams" 2>/dev/null || echo "$$PWD/docs/diagrams")":/data plantuml/plantuml -tpng -o /data/png /data
+
+screenshots: ## Report screenshots from the Compose stand with Playwright in Docker (ONLY=<names>), writes docs/screenshots
+	bash scripts/screenshots.sh
