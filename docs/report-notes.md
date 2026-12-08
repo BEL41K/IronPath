@@ -40,6 +40,10 @@
 | CI/CD | Jenkins LTS (`jenkins/jenkins:lts-jdk21`) / JDK | 2.580.3 / 21.0.13 | пайплайн `Jenkinsfile`, контроллер в Docker (:8081) |
 | Плагины Jenkins | configuration-as-code / job-dsl / workflow-aggregator / git / junit / pipeline-stage-view | 2154.v69dc… / 3759.v91c1… / 608.v6737… / 5.11.0 / 1458.1460… / 2.41 | JCasC, джоба из кода, Pipeline, отчёт тестов |
 | Нагрузочные тесты | k6 (`grafana/k6:2.4.0`) | 2.4.0 | `tests/load/k6-read.js`, этап «Load test» |
+| Интеграционные тесты | `node:test` (Node 22) / supertest / `@nestjs/testing` / mongodb-memory-server | — / 7.3.2 / 12.6.3 / 11.4.0 (MongoDB 7.0.14) | подграфы in-process на Mongo в памяти, JUnit через `--test-reporter=junit` |
+| Скриншоты | Playwright (`mcr.microsoft.com/playwright:v1.65.2-noble`) | 1.65.2 | `tests/screenshots/capture.mjs` |
+| Диаграммы | PlantUML (`plantuml/plantuml`, stdlib C4) / draw.io | 1.2026.10 | `docs/diagrams` |
+| Подсчёт строк | cloc (`aldanial/cloc`) | — | LOC в §2 |
 
 Лицензии (проверено по `node_modules/*/package.json`): `@apollo/gateway` — **Elastic-2.0**
 (не OSI-лицензия: запрещает предоставлять gateway как управляемый сервис третьим лицам; для учебного
@@ -47,6 +51,37 @@
 ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs — BSD-3-Clause.
 
 ## 2. Структура репозитория и LOC
+
+```
+apps/{gateway,auth-service,catalog-service,training-service,stats-service}/src
+    graphql/*.graphql      SDL подграфа (контракт первичен)
+    <модуль>/*.resolver.ts Controller (GraphQL)
+    <модуль>/*.service.ts  сценарии, вызовы домена
+    <модуль>/domain/*      чистая доменная логика + unit-тесты
+    <модуль>/*.repository.ts, schemas/*  Repository и Model (mongoose)
+apps/web/src               pages (View) → hooks (Controller) → Apollo cache (Model), components/ui
+packages/shared            enum'ы, zod-контракты событий §6, топология RabbitMQ, Nest-утилиты
+infra/                     docker/service.Dockerfile, docker-compose.yml, kind/, k8s/{base,overlays/kind,metrics-server}, jenkins/
+scripts/                   k8s-*, build-images, seed-demo.mts, smoke, load-test, resilience, screenshots, lib/graphql.sh
+tests/                     e2e/*.e2e.mjs, integration/*.int-spec.mts, load/k6-read.js, screenshots/capture.mjs
+docs/                      SPEC, adr/, diagrams/ (+png/), schema/, testing/, screenshots/
+```
+
+LOC — `cloc` (образ `aldanial/cloc`, без `node_modules`, `dist`, `generated`, `coverage`, JSON), коммит `8e6562e`:
+
+| Каталог | Файлов | Строк кода | Из них |
+|---|---|---|---|
+| `apps/gateway` | 7 | 184 | TypeScript |
+| `apps/auth-service` | 14 | 388 | TS 342, GraphQL 46 |
+| `apps/catalog-service` | 14 | 560 | TS 497, GraphQL 63 |
+| `apps/training-service` | 39 | 2 217 | TS 2 068, GraphQL 149 |
+| `apps/stats-service` | 25 | 1 411 | TS 1 332, GraphQL 79 |
+| `apps/web` | 75 | 6 618 | TS/TSX 6 462, CSS 120, Dockerfile 21, HTML 15 |
+| `packages/shared` | 10 | 287 | TypeScript |
+| **Итого приложение** | **184** | **11 665** | |
+| `tests` | 9 | 1 251 | JS 855, TS 396 |
+| `scripts` | 13 | 857 | bash 490, TS 367 |
+| `infra` | 23 | 1 177 | YAML 1 085, Dockerfile 84 |
 
 ## 3. ФТ → реализация
 
@@ -72,7 +107,7 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 | Фрагмент | Файл:строки | Зачем |
 |---|---|---|
 | JWT-контекст на краю | `apps/gateway/src/auth/jwt-context.ts:18-36` | нет токена → аноним, невалидный → `UNAUTHENTICATED` 401 |
-| AuthenticatedDataSource | `apps/gateway/src/auth/authenticated-data-source.ts:9-21` | удаляет входящие `x-user-*`, ставит свои из JWT |
+| AuthenticatedDataSource | `apps/gateway/src/auth/authenticated-data-source.ts:15-34` | удаляет входящие `x-user-*`, ставит свои из JWT |
 | Композиция с ретраями | `apps/gateway/src/composition/retrying-supergraph.ts:19-49` | gateway переживает поздний старт подграфов |
 | `@ResolveReference` + DataLoader | `apps/catalog-service/src/exercises/exercises.resolver.ts:35-45`, `exercise.loader.ts:1-10` | батч `_entities` → один `$in` |
 | Repository + оптимистичная блокировка | `apps/training-service/src/sessions/sessions.repository.ts:65-92` | сохранение агрегата сессии с проверкой `version` |
@@ -92,6 +127,10 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 | Контроллер активной тренировки (web) | `apps/web/src/hooks/useActiveWorkout.ts:87-278` | MVC на клиенте: View → хук → кэш Apollo |
 | SerialLink (web) | `apps/web/src/lib/apollo.ts:14-57` | мутации сессии по очереди при оптимистичном UI |
 | Таймер отдыха | `apps/web/src/hooks/useRestTimer.ts:38` | отсчёт от абсолютного дедлайна, не от тиков |
+| Jenkinsfile: сборка → загрузка → деплой → smoke | `Jenkinsfile:83-107`, `scripts/k8s-deploy.sh:14-27` | образы с тегом-sha, overlay с закреплёнными тегами, ожидание всех rollout |
+| Deployment gateway с probes | `infra/k8s/base/gateway.yaml:47-71` | ресурсы, startup/readiness/liveness, `preStop`, read-only FS |
+| HPA gateway | `infra/k8s/base/gateway-hpa.yaml:1-19` | 2..5 реплик по CPU 70 % |
+| Таймаут запросов к подграфам | `apps/gateway/src/auth/authenticated-data-source.ts:9, 16-21` | gateway не зависает на IP удалённого пода при rollout |
 
 ## 5. Результаты тестов и замеров
 
@@ -138,21 +177,75 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
   НФТ-02 — статистика обновилась через **317 мс** после `completeSession`, `newRecords` = 1ПМ 128,5 / 110 кг /
   объём 1575 кг. После сборки все 6 Deployment — образы `ironpath/*:eca86a1`, 10 подов Ready, 0 рестартов.
 - Smoke-скрипт (`scripts/smoke.sh`) с хоста: kind `:8080` и Compose `:3000` — PASS (`docs/testing/smoke-{kind,compose}.txt`).
+- **Фаза 6** (итоговая таблица по всем ФТ/НФТ — `docs/testing/results.md`):
+  - Unit (`npm test`, `docs/testing/unit-tests.txt`): **59/59** — stats 38 (`stats/domain` 100 %), training 17
+    (`outbox/domain` 100 %, всего 62 % statements), auth 4 (`users/domain` 100 %: bcrypt cost 10, JWT HS256/24 ч).
+  - Интеграционные (`make test-integration`, `docs/testing/integration-tests.txt`, JUnit `junit/integration.xml`):
+    **13/13 за 13,1 с** (auth 4, training 5, stats 4) на mongodb-memory-server (MongoDB 7.0.14, с авторизацией);
+    в контейнере Jenkins — 13/13 за 19,5 с.
+  - e2e через gateway (`tests/e2e/federation.e2e.mjs`, дополнен 8 проверками отмен и пагинации):
+    **49/49** на Compose и на kind (`docs/testing/phase6-federation-{compose,kind}.txt`).
+  - Smoke: Compose — PASS за 4 716 мс, НФТ-02 **632 мс**; kind (образы `85ac69d`) — PASS за 5 060 мс, НФТ-02 **659 мс**.
+  - k6, 50 VU × 60 с (`docs/testing/k6-{compose,kind}.{txt,json}`):
+
+    | Стенд | Точка входа | p50 | p90 | p95 | p99 | RPS | Запросов | Ошибок |
+    |---|---|---|---|---|---|---|---|---|
+    | Compose | gateway `:4000` | 120 мс | 190 мс | **225 мс** | 528 мс | 359 | 21 646 | 0 % |
+    | kind | nginx `:8080` → gateway | 155 мс | 244 мс | **284 мс** | 471 мс | 344 | 20 721 | 0 % |
+
+    История на kind: лимит 500m CPU — p95 **810 мс** (CFS-троттлинг: stats-service — 869 из 2 056 периодов,
+    75 с суммарно; nginx — 8 воркеров в cgroup на 0,5 CPU) → лимит 1 CPU — 582 мс → автотюнинг воркеров nginx
+    + mongo 2 CPU — 299,5 мс → повтор — 283,8 мс.
+  - Устойчивость (`make resilience`, kind, `docs/testing/resilience.txt`): stats-service 0 реплик → 3 тренировки
+    завершены, в durable-очереди 3 сообщения / 0 consumers; после `scale 1` статистика догнала за **7,9 с**
+    (под Ready через 6 с), очередь 0, потерь и дублей нет. Удаление пода gateway → новый Ready через **6,9 с**,
+    за время замены 8 успешных запросов и 0 ошибок (вторая реплика).
+  - Состояние kind после деплоя `85ac69d` (`docs/testing/k8s-state.txt`): 10 подов Running, 0 рестартов;
+    HPA `cpu: 11%/70%` (2..5); потребление: сервисы 1–8m CPU и 71–102 МиБ, mongo 115m/96 МиБ, rabbitmq 126m/53 МиБ.
+  - Jenkins `#3` (коммит `b2f46de`, запущен опросом SCM): SUCCESS за **1 мин 49 с** (слои образов из кэша).
 
 ## 6. Рисунки (диаграммы и скриншоты)
 
-Скриншоты dev-сборки (`docs/screenshots/dev/`, финальные — в фазе 6):
+Диаграммы — `docs/diagrams/*.puml` → `docs/diagrams/png/*.png` (`make diagrams`), DFD — `*.drawio`
+(PNG экспортируется вручную из draw.io). Скриншоты — `docs/screenshots/NN-*.png` (`make screenshots`,
+Playwright 1.65.2, Compose-стенд после `make seed`, тёмная тема, 1440×900 и 390×844 @2x).
 
-| Файл | Что на нём |
-|---|---|
-| `13-dashboard-demo-desktop.jpg` | дашборд демо-аккаунта: неделя, серия, ближайшая тренировка, рекорды, тепловая карта |
-| `14-progress-demo-desktop.jpg` | «Прогресс»: объём по неделям, группы мышц, динамика 1ПМ |
-| `12-summary-new-records.jpg` | сводка после завершения с новыми рекордами (ФТ-14, Federation) |
-| `16-workout-demo-mobile-390.jpg`, `02-workout-mobile-390.jpg` | активная тренировка на 390 px, «Прошлый раз» |
-| `04-rest-timer-mobile-390.jpg`, `03-rest-timer-finished-desktop.jpg` | таймер отдыха |
-| `15-workout-launcher-mobile-390.jpg` | выбор плана для старта (390 px) |
-| `07-history-mobile.jpg`, `08-calendar-day-sheet-mobile.jpg` | история, календарь (назначение плана) |
-| `10-conflict-active-workout.jpg` | попытка начать вторую тренировку → «Продолжить» |
+| № | Файл | Подпись |
+|---|---|---|
+| 1 | `diagrams/png/c4-context.png` | Рисунок 1 – Диаграмма контекста системы IronPath (C4, уровень 1) (разработано автором) |
+| 2 | `diagrams/png/c4-container.png` | Рисунок 2 – Диаграмма контейнеров IronPath (C4, уровень 2) (разработано автором) |
+| 3 | `diagrams/png/component-gateway.png` | Рисунок 3 – Диаграмма компонентов API Gateway (разработано автором) |
+| 4 | `diagrams/png/component-training.png` | Рисунок 4 – Диаграмма компонентов training-service (разработано автором) |
+| 5 | `diagrams/png/component-web.png` | Рисунок 5 – Диаграмма компонентов веб-клиента (разработано автором) |
+| 6 | `diagrams/png/seq-auth.png` | Рисунок 6 – Диаграмма последовательности входа и аутентифицированного запроса (разработано автором) |
+| 7 | `diagrams/png/seq-federated-query.png` | Рисунок 7 – Диаграмма последовательности федеративного запроса тренировки (разработано автором) |
+| 8 | `diagrams/png/seq-complete-workout.png` | Рисунок 8 – Диаграмма последовательности завершения тренировки и обновления статистики (разработано автором) |
+| 9 | `diagrams/png/er-logical.png` | Рисунок 9 – Логическая модель данных (разработано автором) |
+| 10 | `diagrams/png/data-model-mongo.png` | Рисунок 10 – Физическая документная модель данных MongoDB (разработано автором) |
+| 11 | `diagrams/png/deployment.png` | Рисунок 11 – Диаграмма развёртывания в kind (разработано автором) |
+| 12 | `diagrams/png/cicd-pipeline.png` | Рисунок 12 – Диаграмма деятельности конвейера CI/CD в Jenkins (разработано автором) |
+| 13 | `diagrams/dfd-level0.drawio` | Рисунок 13 – Контекстная диаграмма потоков данных (DFD, уровень 0) (разработано автором) |
+| 14 | `diagrams/dfd-level1.drawio` | Рисунок 14 – Диаграмма потоков данных первого уровня (DFD, уровень 1) (разработано автором) |
+| 15 | `screenshots/01-dashboard.png` | Рисунок 15 – Главная страница (дашборд) демо-пользователя (разработано автором) |
+| 16 | `screenshots/02-exercises-panel.png` | Рисунок 16 – Каталог упражнений с панелью упражнения, рекордами и графиком прогресса (разработано автором) |
+| 17 | `screenshots/03-plans.png` | Рисунок 17 – Список планов тренировок (разработано автором) |
+| 18 | `screenshots/04-plan-editor.png` | Рисунок 18 – Редактор плана тренировки (разработано автором) |
+| 19 | `screenshots/05-calendar.png` | Рисунок 19 – Календарь тренировок (месяц) (разработано автором) |
+| 20 | `screenshots/06-workout-rest-timer.png` | Рисунок 20 – Активная тренировка с таймером отдыха (разработано автором) |
+| 21 | `screenshots/07-dashboard-mobile.png` | Рисунок 21 – Дашборд на мобильном экране 390 px (разработано автором) |
+| 22 | `screenshots/08-workout-mobile.png` | Рисунок 22 – Активная тренировка на мобильном экране 390 px (разработано автором) |
+| 23 | `screenshots/09-summary-records.png` | Рисунок 23 – Сводка после завершения тренировки с новыми личными рекордами (разработано автором) |
+| 24 | `screenshots/10-history.png` | Рисунок 24 – История тренировок (разработано автором) |
+| 25 | `screenshots/11-session-detail.png` | Рисунок 25 – Детальный просмотр тренировки (разработано автором) |
+| 26 | `screenshots/12-progress.png` | Рисунок 26 – Страница прогресса: объём по неделям, группы мышц, динамика упражнения (разработано автором) |
+| 27 | `screenshots/13-profile.png` | Рисунок 27 – Профиль пользователя (разработано автором) |
+| 28 | `screenshots/14-apollo-sandbox.png` | Рисунок 28 – Запрос к API Gateway в Apollo Sandbox (разработано автором) |
+| 29 | `screenshots/15-rabbitmq-queue.png` | Рисунок 29 – Очередь stats.workout-events в RabbitMQ Management (разработано автором) |
+| 30 | `screenshots/16-jenkins-stage-view.png` | Рисунок 30 – Stage View конвейера ironpath в Jenkins (разработано автором) |
+
+Терминальные выводы для скриншотов вручную: `docs/testing/k8s-state.txt` (`kubectl get pods -o wide`,
+`kubectl get hpa`, `kubectl top pods`). Ранние скриншоты dev-сборки — `docs/screenshots/dev/*.jpg`
+(таймер отдыха, конфликт второй активной тренировки, календарь на телефоне).
 
 ## 7. Команды запуска
 
@@ -167,8 +260,30 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 | `make seed` | демо-данные через gateway (`GATEWAY_URL`) |
 | `make jenkins-up` / `make jenkins-down` | Jenkins на http://localhost:8081 (JCasC, джоба `ironpath`, опрос GitHub раз в 2 мин); нужен поднятый kind |
 | `make smoke` / `make load-test` | smoke-сценарий и k6 против стенда `STAND=kind` (по умолчанию) или `STAND=compose` |
+| `make lint` / `make test` | ESLint + Prettier / unit-тесты Jest всех сервисов |
+| `make test-integration` | сборка сервисов и интеграционные тесты на mongodb-memory-server |
+| `npm run test:e2e` / `npm run test:e2e:events` | приёмочные e2e через gateway (`GATEWAY_URL`) / события и идемпотентность |
+| `make resilience` | kind: отключение stats-service и удаление пода gateway → `docs/testing/resilience.txt` |
+| `make diagrams` | PNG из `docs/diagrams/*.puml` (образ `plantuml/plantuml`) |
+| `make screenshots` | скриншоты для отчёта с Compose-стенда (Playwright в Docker, `ONLY=<имена>` — выборочно) |
 
 ## 8. Ограничения и направления развития
+
+- MongoDB — один инстанс без replica set: нет транзакций (outbox в документе сессии, tombstone при удалении)
+  и нет отказоустойчивости БД; развитие — replica set или оператор MongoDB в Kubernetes.
+- RabbitMQ — один узел; при потере узла durable-очередь недоступна до его восстановления (кворумные очереди
+  и кластер из 3 узлов — следующий шаг).
+- Нет HTTPS и Ingress-контроллера: в kind вход через NodePort, TLS не настроен.
+- JWT без refresh-токенов и отзыва: выход из аккаунта — удаление токена на клиенте, токен живёт 24 ч.
+- Секреты — Kubernetes Secret из `.env` (base64); для эксплуатации — Sealed Secrets / Vault.
+- HPA только у gateway и только по CPU; подграфы масштабируются вручную (`replicas`).
+- Нет централизованных логов, метрик и трассировки (Prometheus/Grafana, OpenTelemetry), только `kubectl logs` и `top`.
+- Статистика согласована в конечном счёте (eventual consistency): до ~1 с после завершения тренировки
+  сводка может показывать старые значения — клиент опрашивает `newRecords`.
+- Покрытие unit-тестами `training/sessions/domain` — 41 %, `plans`/`schedule` domain — 0–50 % (сценарии
+  покрыты e2e и интеграционными тестами).
+- Офлайн-режим для зала без связи (PWA, очередь мутаций) не реализован.
+- `@apollo/gateway` под лицензией Elastic-2.0; при коммерческом использовании — замена на Hive Gateway (MIT).
 
 ## 9. Проблемы и решения
 
@@ -214,6 +329,25 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
   у Deployment gateway удалено.
 - Git Bash переписывает POSIX-пути в аргументах `docker exec/cp` (`/tmp/x` → `C:/Users/.../Temp/x`) →
   `MSYS_NO_PATHCONV=1`.
+- Jest 30 не загружает ESM-only NestJS 12 в Node 22 (`require(esm)` в runtime Jest — только с Node 24.9), а ESM-режим
+  Jest ломает `__dirname` в коде приложений → интеграционные тесты на встроенном `node:test` против собранного `dist`.
+- Интеграционный тест ожидал `CONFLICT` на повторный email, а SPEC §5.1 и сервис дают `BAD_USER_INPUT` → исправлен тест.
+- npm на Windows запускает скрипты через cmd.exe: одинарные кавычки вокруг glob попадали в аргумент → двойные кавычки.
+- `docs/testing/junit` отсутствовал в чистом checkout, и JUnit-репортёр `node:test` падал → `pretest:integration` создаёт каталог.
+- mongoose 9 печатал предупреждение об устаревшей опции `new: true` → `returnDocument: 'after'` во всех репозиториях.
+- `resilience.sh`: `logSet` требует упражнение в тренировке → сценарий создаёт план; упавший прогон оставлял stats-service
+  с 0 репликами → `trap` на выходе возвращает 1 реплику; счётчики management API RabbitMQ запаздывают → опрос до пустой очереди.
+- k6 на kind: p95 810 мс при пороге 300 мс. Диагностика по `cpu.stat` cgroup показала CFS-троттлинг при лимите 500m CPU
+  и 8 воркеров nginx в контейнере на 0,5 CPU → лимиты 1 CPU (mongo — 2), автотюнинг воркеров nginx → p95 284 мс (§5).
+- Apollo Sandbox был пуст на kind/Compose: интроспекция выключается при `NODE_ENV=production` → флаг
+  `GATEWAY_INTROSPECTION`, включён только на Compose-стенде.
+- Playwright: посимвольный ввод запроса в Monaco портили автозакрытие скобок и автоотступы → синтетическое событие
+  `paste`; первый экземпляр Monaco на странице Sandbox скрытый → локатор `.monaco-editor >> visible=true`.
+- Скриншоты выявили ошибки вёрстки: заголовок «Эта неделя» наезжал на карточки (`-mb-2`), подписи осей Y графиков
+  обрезались отрицательным отступом, имя в карточке профиля уезжало к правому краю (`justify-between` у `CardHeader`),
+  линия графика попадала в кадр недорисованной (анимация Recharts) → исправлено (`d7edfd6`, `85ac69d`), пауза 2 с перед кадром.
+- Jenkins: первая сборка упала до появления Jenkinsfile в `main` и не записала ревизию → опрос SCM не запускал
+  сборки, пока `#2` не была запущена вручную через API (с crumb).
 
 ## Журнал фаз
 
@@ -298,3 +432,16 @@ ADR 0002). Остальные ключевые пакеты — MIT, bcryptjs �
 - Критерии §12 проверены: сборка `#2` зелёная от checkout до smoke за 6 мин 24 с, в кластере образы с тегом
   `eca86a1` этого коммита (§5). Сборка `#1` упала до пуша (в `main` ещё не было Jenkinsfile) и не записала ревизию —
   опрос SCM у pipeline-джобы ожил только после ручного запуска `#2`.
+
+### Фаза 6 — тестирование и материалы отчёта (2026-12-08) ✅
+- Тесты: unit auth (`credentials.spec.ts`), интеграционные `tests/integration/*.int-spec.mts` (13), e2e дополнен до 49 проверок,
+  `scripts/resilience.sh`, стадия «Integration tests» в Jenkinsfile, цели `test-integration`, `resilience`, `diagrams`, `screenshots`.
+- Прогоны: unit 59/59, интеграционные 13/13; e2e 49/49 на Compose и kind и smoke kind — на образах `85ac69d`;
+  k6 (p95 225 / 284 мс без ошибок) и resilience (7,9 с / 6,9 с) на kind — на образах `b2f46de` с манифестами `5db14e6`.
+  Итоговая таблица — `docs/testing/results.md`.
+- k6 на kind поначалу не проходил порог (p95 810 мс) → ресурсы подов пересчитаны по замерам троттлинга (`5db14e6`).
+- Документы: ADR 0001–0006, 12 диаграмм PlantUML + PNG и 2 DFD (draw.io), 16 скриншотов (Playwright в Docker),
+  `docs/testing/k8s-state.txt`, README, финальные разделы этого файла (§2, §5–§9).
+- Найдено по скриншотам и исправлено: 4 дефекта вёрстки веб-клиента (§9).
+- Стадия «Integration tests» проверена запуском `npm run test:integration` внутри контейнера Jenkins (13/13, 19,5 с);
+  в конвейере она выполнится на первой сборке после пуша коммитов фазы 6.

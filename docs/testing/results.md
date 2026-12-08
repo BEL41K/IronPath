@@ -1,7 +1,9 @@
 # Итоговая таблица испытаний (SPEC §10.6)
 
 Стенды: Docker Compose (`make dev`, gateway `:4000`, web `:3000`) и kind (`make k8s-up`, web/gateway через
-NodePort `:8080`), образы `85ac69d`, 2026-12-08. Все цифры взяты из файлов этой папки (последняя колонка).
+NodePort `:8080`), 2026-12-08. e2e и smoke kind — на финальных образах `85ac69d`; k6 и resilience на kind — на
+образах `b2f46de` с манифестами ресурсов `5db14e6` (с тех пор в сервисах изменились только опция `returnDocument`
+mongoose и флаг интроспекции gateway). Все цифры взяты из файлов этой папки (последняя колонка).
 
 Сокращения источников: **e2e** — `tests/e2e/federation.e2e.mjs` (49 проверок через gateway,
 `phase6-federation-{compose,kind}.txt`); **events** — `tests/e2e/events.e2e.mjs` (`phase2-events.txt`,
