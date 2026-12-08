@@ -41,7 +41,7 @@ mongoose и флаг интроспекции gateway). Все цифры взя
 | НФТ-05 | Повторная доставка события; вторая активная тренировка | Статистика не удваивается; ≤ 1 активной | events: событие ×2 → 21 → 21 тренировок, 9 190 → 9 190 кг; int: дубль события без изменений, событие после удаления игнорируется; e2e/int: вторая активная → `CONFLICT` | ✅ |
 | НФТ-06 | Реплики и HPA в kind | gateway и training по 2 реплики, HPA gateway CPU 70 % | `k8s-state.txt`: gateway 2/2, training 2/2; HPA `gateway` 2..5, `cpu: 11%/70%`; в фазе 4 под нагрузкой — `64%/70%`, `ScalingActive=True` | ✅ |
 | НФТ-07 | Удаление одного пода gateway | Новый под Ready ≤ 30 с | `resilience.txt`: Ready через **6,9 с**, во время замены 8 успешных запросов, 0 ошибок | ✅ |
-| НФТ-08 | Полный деплой из Jenkins; локальный запуск | ≤ 10 мин; `make dev` одной командой | Jenkins `#2`: **6 мин 24 с** (checkout → smoke, `phase5-jenkins-build-2.txt`), `#3` по опросу SCM — 1 мин 49 с; `make dev` — все 8 контейнеров healthy за 42 с | ✅ |
+| НФТ-08 | Полный деплой из Jenkins; локальный запуск | ≤ 10 мин; `make dev` одной командой | Jenkins `#2`: **6 мин 24 с** (checkout → smoke, `phase5-jenkins-build-2.txt`), `#3` по опросу SCM — 1 мин 49 с, `#6` (`074a8e1`, пустой кэш сборки) — 4 мин 37 с, JUnit 72/72; `make dev` — все 8 контейнеров healthy за 42 с | ✅ |
 | НФТ-09 | UI на 390 px | Без горизонтальной прокрутки, тренировка с телефона | `scrollWidth = 390` на 10 маршрутах (фаза 3); рис. 7, 8 (390×844) | ✅ |
 | НФТ-10 | Покрытие домена stats; ESLint | ≥ 70 %; 0 ошибок | `stats/domain` — **100 %** statements/branches/functions/lines, порог 70 % в `coverageThreshold`; `make lint` — 0 ошибок | ✅ |
 
@@ -50,7 +50,7 @@ mongoose и флаг интроспекции gateway). Все цифры взя
 | Набор | Результат | Файл |
 |---|---|---|
 | Unit (Jest) | 59/59: stats 38, training 17, auth 4 | `unit-tests.txt`, `junit/*-service.xml` |
-| Интеграционные (node:test + mongodb-memory-server 7.0.14) | 13/13 за 13,1 с (в контейнере Jenkins — 19,5 с) | `integration-tests.txt`, `junit/integration.xml` |
+| Интеграционные (node:test + mongodb-memory-server 7.0.14) | 13/13 за 13,1 с (в контейнере Jenkins — 19,5 с, стадия конвейера `#6` — 22 с) | `integration-tests.txt`, `junit/integration.xml` |
 | e2e через gateway | 49/49 на Compose и на kind | `phase6-federation-{compose,kind}.txt` |
 | События | 9/9 (Compose и kind) | `phase2-events.txt`, `phase4-{compose,kind}-events.txt` |
 | Smoke | PASS: Compose 4,7 с, kind 5,1 с | `smoke-{compose,kind}.txt` |

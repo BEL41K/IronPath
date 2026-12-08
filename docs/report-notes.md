@@ -203,6 +203,11 @@ LOC — `cloc` (образ `aldanial/cloc`, без `node_modules`, `dist`, `gene
   - Состояние kind после деплоя `85ac69d` (`docs/testing/k8s-state.txt`): 10 подов Running, 0 рестартов;
     HPA `cpu: 11%/70%` (2..5); потребление: сервисы 1–8m CPU и 71–102 МиБ, mongo 115m/96 МиБ, rabbitmq 126m/53 МиБ.
   - Jenkins `#3` (коммит `b2f46de`, запущен опросом SCM): SUCCESS за **1 мин 49 с** (слои образов из кэша).
+  - Jenkins `#6` (коммит `074a8e1`, итог фазы 6, пустой кэш сборки Docker): SUCCESS за **4 мин 37 с** —
+    Checkout 2 с, Install 28 с, Lint 9 с, Unit tests 7 с, Integration tests 22 с, Build images 125 с,
+    Load into kind 59 с, Deploy 15 с, Smoke 1 с (Load test пропущен по условию). JUnit: **72 пройдено, 0 упало**
+    (59 unit + 13 интеграционных). Деплой `074a8e1` за 15 с, smoke PASS за 1221 мс, НФТ-02 — 324 мс.
+    Сборки `#4` и `#5` того же коммита прерваны (ABORTED) из-за падения Docker Desktop (§9), не из-за кода.
 
 ## 6. Рисунки (диаграммы и скриншоты)
 
@@ -348,6 +353,10 @@ Playwright 1.65.2, Compose-стенд после `make seed`, тёмная те�
   линия графика попадала в кадр недорисованной (анимация Recharts) → исправлено (`d7edfd6`, `85ac69d`), пауза 2 с перед кадром.
 - Jenkins: первая сборка упала до появления Jenkinsfile в `main` и не записала ревизию → опрос SCM не запускал
   сборки, пока `#2` не была запущена вручную через API (с crumb).
+- Jenkins `#4`/`#5`: Docker Desktop падал посреди стадии «Build images» (`containerd: signal: bus error`) — на диске
+  хоста оставалось ~1 ГБ, и `docker_data.vhdx` (68,9 ГБ) не мог вырасти → очищены неиспользуемые образы и кэш
+  сборки (~47 ГБ внутри vhdx), после перезапуска Docker в kind перезапущены CoreDNS/kube-proxy/kindnet (поды
+  ловили `EAI_AGAIN mongo`) → сборка `#6` зелёная.
 
 ## Журнал фаз
 
@@ -443,5 +452,5 @@ Playwright 1.65.2, Compose-стенд после `make seed`, тёмная те�
 - Документы: ADR 0001–0006, 12 диаграмм PlantUML + PNG и 2 DFD (draw.io), 16 скриншотов (Playwright в Docker),
   `docs/testing/k8s-state.txt`, README, финальные разделы этого файла (§2, §5–§9).
 - Найдено по скриншотам и исправлено: 4 дефекта вёрстки веб-клиента (§9).
-- Стадия «Integration tests» проверена запуском `npm run test:integration` внутри контейнера Jenkins (13/13, 19,5 с);
-  в конвейере она выполнится на первой сборке после пуша коммитов фазы 6.
+- Стадия «Integration tests» проверена запуском `npm run test:integration` внутри контейнера Jenkins (13/13, 19,5 с),
+  затем в конвейере: сборка `#6` на коммите `074a8e1` — SUCCESS за 4 мин 37 с, JUnit 72/72, деплой и smoke PASS (§5).
