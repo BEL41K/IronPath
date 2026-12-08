@@ -11,8 +11,18 @@ COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 # Image tag: short git sha of HEAD (never "latest"); override with make ... TAG=<tag>.
 TAG ?= $(shell git rev-parse --short=7 HEAD)
 export TAG
+# Target stand for smoke/load-test: kind (default) or compose.
+STAND ?= kind
+ifeq ($(STAND),compose)
+APP_URL ?= http://localhost:3000
+LOAD_URL ?= http://host.docker.internal:4000
+else
+APP_URL ?= http://localhost:8080
+LOAD_URL ?= http://host.docker.internal:8080
+endif
+JENKINS_COMPOSE := docker compose --env-file .env -f infra/jenkins/docker-compose.yml
 
-.PHONY: help env-check env install build lint format test seed infra-up infra-down dev dev-down images k8s-up k8s-deploy k8s-down
+.PHONY: help env-check env install build lint format test seed infra-up infra-down dev dev-down images k8s-up k8s-deploy k8s-down jenkins-up jenkins-down smoke load-test
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-14s %s\n", $$1, $$2}'
@@ -67,3 +77,18 @@ k8s-deploy: ## Apply the kind overlay with image tag TAG and wait for rollouts (
 
 k8s-down: ## Delete the kind cluster
 	kind delete cluster --name ironpath
+
+jenkins-up: env ## Start Jenkins on http://localhost:8081 (needs the kind cluster: make k8s-up)
+	kind get kubeconfig --internal --name ironpath > infra/jenkins/kubeconfig
+	$(JENKINS_COMPOSE) up -d --build --wait
+	@echo "Jenkins: http://localhost:8081 (admin from .env), job: ironpath"
+
+jenkins-down: ## Stop Jenkins (jenkins_home volume is kept)
+	$(JENKINS_COMPOSE) down
+
+smoke: ## Smoke test through web/gateway (STAND=kind|compose), appends to docs/testing/smoke-<stand>.txt
+	bash scripts/smoke.sh $(STAND) $(APP_URL)
+
+load-test: ## k6 read load test in Docker (STAND=kind|compose), writes docs/testing/k6-<stand>.*
+	bash scripts/load-test.sh $(STAND) $(LOAD_URL)
+

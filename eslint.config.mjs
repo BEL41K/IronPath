@@ -31,6 +31,13 @@ export default tseslint.config(
       ],
     },
   },
+  // k6 scripts run in the k6 runtime, which provides __ENV/__VU/__ITER.
+  {
+    files: ['tests/load/**/*.js'],
+    languageOptions: {
+      globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly' },
+    },
+  },
   // Web client (React SPA): browser globals, Rules of Hooks + React Compiler checks, Fast Refresh.
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],

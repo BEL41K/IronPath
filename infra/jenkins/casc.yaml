@@ -1,0 +1,49 @@
+# Jenkins Configuration as Code. ${VARS} come from the container environment (root .env via compose).
+jenkins:
+  systemMessage: 'IronPath CI/CD — local stand, configured by infra/jenkins/casc.yaml'
+  # Single-node stand: builds run on the controller (no agents).
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: '${JENKINS_ADMIN_USER}'
+          password: '${JENKINS_ADMIN_PASSWORD}'
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+security:
+  globalJobDslSecurityConfiguration:
+    # The seed script below is part of this trusted config, not user input.
+    useScriptSecurity: false
+
+unclassified:
+  location:
+    url: 'http://localhost:8081/'
+
+jobs:
+  - script: |
+      pipelineJob('ironpath') {
+        description('Lint, unit tests, images, deploy to kind, smoke — Jenkinsfile in the repository')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/2 * * * *') }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${REPO_URL}') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
